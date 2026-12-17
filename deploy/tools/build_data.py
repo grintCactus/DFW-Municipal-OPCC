@@ -58,8 +58,7 @@ def same_words(here, there):
 
 def locked(panel, out, neutral):
     """Writes the rows of the locked test set. Their number."""
-    n = 0
-    csv.field_size_limit(10 ** 8)
+    n, names = 0, build_package.bidders(panel)
     with open(panel, encoding="utf-8-sig", newline="") as f, open(out, "w", encoding="utf-8", newline="") as g:
         rows, write = csv.reader(f), csv.writer(g, lineterminator="\n")
         head = next(rows)
@@ -67,7 +66,8 @@ def locked(panel, out, neutral):
         write.writerow(at)
         for row in rows:
             if (row[at["source_set"]], row[at["source"]]) == ("public_test", "city_bidtab"):
-                write.writerow([row[i] if name in build_package.NUMBERS else neutral(row[i]) for name, i in at.items()])
+                write.writerow([row[i] if name in build_package.NUMBERS else neutral(names.get(row[i], row[i]))
+                                for name, i in at.items()])
                 n += 1
     return n
 
@@ -122,8 +122,8 @@ def main(name, files):
         n["rows of the locked test set"] = locked(city_bids.PANEL, os.path.join(new, LOCKED, "locked_projects.csv"), neutral)
         n["answers"], n["questions with a neutral word"] = answers([KNOWN, *files], os.path.join(new, fetch_data.ANSWERS), neutral)
         scan = scan_public.scan([new])
-        if not scan["clean"]:
-            sys.exit("STOP: private patterns in the files: %s" % {kind: hits for kind, hits in scan["hits"].items() if kind != "email"})
+        if not scan["clean"] or scan["hits"].get("email"):
+            sys.exit("STOP: private patterns or e-mail addresses in the files: %s" % scan["hits"])
         os.makedirs(OUT, exist_ok=True)
         file = os.path.join(OUT, "dfw-opcc-%s.tar.gz" % name)
         pack(new, file, int(os.path.getmtime(panel)))

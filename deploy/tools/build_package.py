@@ -15,8 +15,9 @@
   MANIFEST.json          the commit, the rows of each table and the MD5 of every file
 
 The private test set and the locked public test set never go in. A public text that holds one of the private patterns of this
-computer (scan_public.py) gets a neutral word in its place, the same one in every file. At the end the whole folder is scanned: a
-hit stops the build, and the package before it stays. Nothing that was found is printed, only counts.
+computer (scan_public.py) gets a neutral word in its place, the same one in every file. A person, a telephone number or an e-mail
+address that a tabulation prints with a bidder's name is cut off. At the end the whole folder is scanned: a hit stops the build, and
+the package before it stays. Nothing that was found is printed, only counts.
 
 Then: deploy/tools/check_package.py, and deploy/upload.sh.
 """
@@ -50,6 +51,7 @@ CLEAN = os.path.join(REPO, "data", "clean")
 SCHEDULE = os.path.join(REPO, "tests", "fixtures", "takeoff_public_creek_bank.csv")
 COLUMNS = tuple(dict.fromkeys(city_bids.COLUMNS + lettings.COLS))       # of the bid prices: what the page reads
 NUMBERS = ("bid_date", "year", "quantity", "unit_price")       # never rewritten; a pattern in one of them stops the build
+CONTACT = re.compile(r"\bcontact\b|[\w.+-]+@(?=[\w-]+\.)|(?<![\d.$,-])\(?\d{3}\)?[-. ]{1,2}\d{3}[-. ]\d{4}(?![\d-])", re.I)
 
 
 class Neutral:
@@ -89,11 +91,35 @@ def programs(commit, out):
             t.extractall(out, filter="data")
 
 
+def bidders(panel):
+    """{a bidder's name with a contact in it: the company's name alone}, over the public rows. The company's name is the longest beginning
+    that a name without a contact has too. Of an e-mail address alone its domain stays."""
+    word = re.compile(r"[\w&]+\.?")
+    words = lambda name: tuple(w.rstrip(".").lower() for w in word.findall(name))
+    known, contacts, seen = set(), {}, set()
+    csv.field_size_limit(10 ** 8)
+    with open(panel, encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            if row["source_set"] in ("external", "public_test"):
+                seen.add((row["project_key"], row["bidder_norm"] or row["bidder"]))
+                for name in {row["bidder"], row["bidder_norm"]} - known - contacts.keys():
+                    if found := CONTACT.search(name):
+                        contacts[name] = found.start()
+                    else:
+                        known.add(name)
+    starts = {words(name)[:n] for name in known for n in range(1, len(words(name)) + 1)}
+    for name, start in contacts.items():
+        ends = [w.end() for w in word.finditer(name[:start]) if words(name[:w.end()]) in starts]
+        contacts[name] = name[:ends[-1]] if ends else CONTACT.sub("", name).strip()
+    if len({(project, contacts.get(name, name)) for project, name in seen}) < len(seen):
+        sys.exit("STOP: without the contacts two bidders of one letting have the same name")
+    return contacts
+
+
 def bids(panel, out, neutral):
     """Writes the rows of public city bid tabulations. Returns (their files, the wordings of every public row: the library of same
     items also holds TxDOT's, the number of rows written)."""
-    files, private, public, n = set(), set(), set(), 0
-    csv.field_size_limit(10 ** 8)
+    files, private, public, n, names = set(), set(), set(), 0, bidders(panel)
     with open(panel, encoding="utf-8-sig", newline="") as f, open(out, "w", encoding="utf-8", newline="") as g:
         rows, write = csv.reader(f), csv.writer(g, lineterminator="\n")
         head = next(rows)
@@ -107,7 +133,7 @@ def bids(panel, out, neutral):
             public.add(row[at["desc_norm"]].strip())
             if row[at["source"]] == "city_bidtab":
                 files.add(file)
-                write.writerow([row[i] if name in NUMBERS else neutral(row[i]) for name, i in at.items()])
+                write.writerow([row[i] if name in NUMBERS else neutral(names.get(row[i], row[i])) for name, i in at.items()])
                 n += 1
     if files & private:
         sys.exit("STOP: %d files stand in public and in private rows" % len(files & private))

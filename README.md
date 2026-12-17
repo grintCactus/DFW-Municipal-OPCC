@@ -26,7 +26,7 @@ The estimator stays in charge. Every price can be changed, and the result goes o
 
 **The data come in a second step,** as one file of a release of this repository (56 MB), which `deploy/tools/fetch_data.py` fetches and puts in place. All of it was made from public documents:
 
-- **the bid prices:** 205,000 unit prices from 971 public bid tabulations of 2020 to 2026, with the public page that each came from;
+- **the bid prices:** 205,000 unit prices from 971 public bid tabulations of 2020 to 2026, with the public page that each came from (a person's name, telephone number or e-mail address printed with a bidder's name is left out);
 - **the library of same items:** what each of 33,499 public wordings is, and 22,682 pairs that a review found to be the same item;
 - **the language model's answers** about the lines of these projects, so that they can be priced again without asking it;
 - **the locked test set:** the bid prices of 71 more public tabulations, drawn at random, from which no price is ever made.

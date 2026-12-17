@@ -76,6 +76,22 @@ class Package(unittest.TestCase):
         self.assertEqual(text.count("12345"), 2)               # the scan of the whole package stops the build for it
         self.assertEqual([self.neutral(x) for x in ("SECRETWORD", "Secretword Rd", "nothing")], ["REDACTED", "Redacted Rd", "nothing"])
 
+    def test_a_bidder_s_name_stands_without_the_contact_that_is_printed_with_it(self):
+        panel = os.path.join(self.source, "bidders.csv")
+
+        def names(*rows):
+            with open(panel, "w", encoding="utf-8", newline="") as f:
+                w = csv.writer(f)
+                w.writerows([("source_set", "project_key", "bidder", "bidder_norm"), *((s, p, b, b) for s, p, b in rows)])
+            return build_package.bidders(panel)
+        plain = [("external", "a", "BOLT PAVING, INC."), ("internal", "b", "Bolt Paving Jo Doe Ltd")]
+        self.assertEqual(names(*plain, ("external", "c", "Bolt Paving Jo Doe jo.doe@example.com"),
+                               ("public_test", "d", "Bolt Paving, Inc. Contact: Jo Doe 214-555-0100"), ("external", "e", "jo@example.net")),
+                         {"Bolt Paving Jo Doe jo.doe@example.com": "Bolt Paving",
+                          "Bolt Paving, Inc. Contact: Jo Doe 214-555-0100": "Bolt Paving, Inc.", "jo@example.net": "example.net"})
+        with self.assertRaisesRegex(SystemExit, "two bidders of one letting"):
+            names(*plain, ("external", "a", "Bolt Paving, Inc. (214) 555-0100"), ("external", "a", "Bolt Paving, Inc. 214 555 0101"))
+
     def test_a_file_with_public_and_private_rows_stops_the_build(self):
         with self.assertRaisesRegex(SystemExit, "1 files stand in public and in private rows"):
             self.bids((*self.ROWS, ("internal", "company", "external/plano/a.pdf::L2", "x")))

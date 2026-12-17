@@ -15,8 +15,8 @@ The package runs as a copy in a temporary folder, with the Python packages of it
 also shut in (sandbox-exec), as in the container: it cannot read this checkout, writes nothing but web/.local and temporary files,
 and has no internet. What this cannot show is the image itself; the server builds it and prices the known answer before it starts.
 
-A text may differ where the checkout's holds a private pattern of this computer (the package has a neutral word there), and so may
-the links to files that only this computer has.
+A text may differ where the checkout's holds a private pattern of this computer (the package has a neutral word there) or a contact
+with a bidder's name (cut off in the package), and so may the links to files that only this computer has.
 """
 import hashlib
 import http.client
@@ -147,7 +147,7 @@ class ShutIn:
 
 # ---- the comparison ------------------------------------------------------------------------------------------------------------
 def differences(here, there, private, where=""):
-    """[(where, here, there)] of everything that differs. private(text): it holds a private pattern."""
+    """[(where, here, there)] of everything that differs. private(text): it holds a private pattern or a contact."""
     if isinstance(here, dict) and isinstance(there, dict):
         keys = [k for k in {**here, **there} if k not in BY_DESIGN]
         return [d for k in keys for d in differences(here.get(k, "nothing"), there.get(k, "nothing"), private, where + "/" + str(k))]
@@ -275,7 +275,8 @@ def main(argv):
     sys.path.insert(0, TOOLS)
     import build_package
     import scan_public
-    private = lambda text: any(kind in scan_public.GATES for kind, _, _ in scan_public.find(text))
+    private = lambda text: build_package.CONTACT.search(text) or any(
+        kind in scan_public.GATES for kind, _, _ in scan_public.find(text))
     with open(os.path.join(PACKAGE, "MANIFEST.json"), encoding="utf-8") as f:
         manifest = json.load(f)
     report("%d files are those of the manifest, commit %s" % (len(manifest["md5"]), manifest["commit"]),
