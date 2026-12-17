@@ -8,7 +8,8 @@ that somebody typed there.
 
   data/clean/            the tables of the server's package (build_package.py), which has to have passed its check: public rows only
   data/test_holdout/     the locked test set: its README, the list of its files, and locked_projects.csv, its rows in the same columns
-  answers.jsonl          the answers, with those about the package's known schedule
+  answers.jsonl          the answers. Those about the package's known schedule come first: DeepSeek may have been asked twice and have
+                         marked a candidate differently, and the schedule has to give the known prices on the other computer too
 
 Where a text holds a private pattern of this computer, the package has a neutral word. The same word stands here, and the answer about
 such a line goes in under the question with that word: for this the full questions (questions.jsonl.gz) stand beside the answers.
@@ -72,7 +73,7 @@ def locked(panel, out, neutral):
 
 
 def answers(files, out, neutral):
-    """Writes the answers of these files, each once. (Their number, the number of questions with a neutral word)"""
+    """Writes the answers of these files, the first one to each question. (Their number, the number of questions with a neutral word)"""
     md5 = lambda text: hashlib.md5(text.encode()).hexdigest()
     rows, anew = {}, {}
     for file in files:
@@ -119,7 +120,7 @@ def main(name, files):
         for one in ("README.md", "public_holdout.csv"):
             shutil.copyfile(os.path.join(REPO, LOCKED, one), os.path.join(new, LOCKED, one))
         n["rows of the locked test set"] = locked(city_bids.PANEL, os.path.join(new, LOCKED, "locked_projects.csv"), neutral)
-        n["answers"], n["questions with a neutral word"] = answers([*files, KNOWN], os.path.join(new, fetch_data.ANSWERS), neutral)
+        n["answers"], n["questions with a neutral word"] = answers([KNOWN, *files], os.path.join(new, fetch_data.ANSWERS), neutral)
         scan = scan_public.scan([new])
         if not scan["clean"]:
             sys.exit("STOP: private patterns in the files: %s" % {kind: hits for kind, hits in scan["hits"].items() if kind != "email"})

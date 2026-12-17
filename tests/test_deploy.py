@@ -117,8 +117,11 @@ class Package(unittest.TestCase):
             f.writelines(json.dumps({"kind": "judge", "prompt": "p", "question": md5(q), "reply": r}) + "\n" for q, r in asked.items())
         with gzip.open(os.path.join(self.source, "questions.jsonl.gz"), "wt", encoding="utf-8") as f:
             f.writelines(json.dumps({"question": q}) + "\n" for q in asked)
+        another = os.path.join(self.out, "another.jsonl")
+        with open(another, "w", encoding="utf-8") as f:
+            f.write(json.dumps({"kind": "judge", "prompt": "p", "question": md5("1. gabion wall"), "reply": "1 N"}))
         out = os.path.join(self.out, "answers.jsonl")
-        self.assertEqual(build_data.answers([answers, answers], out, self.neutral), (2, 1))
+        self.assertEqual(build_data.answers([answers, another], out, self.neutral), (2, 1))          # the first answer stays
         self.assertEqual({r["question"]: r["reply"] for r in map(json.loads, read(out).splitlines())},
                          {md5("1. gabion wall"): "1 S", md5("1. Redacted creek wall"): "1 Redacted creek wall S"})
 

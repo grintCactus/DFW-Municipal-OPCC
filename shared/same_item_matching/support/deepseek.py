@@ -53,7 +53,7 @@ class Answers:
             self.read(path)
 
     def read(self, path):
-        """Takes the answers of this file as well."""
+        """Takes the answers of this file. An answer that is here already stays."""
         with open(path, encoding="utf-8") as f:
             for line in f:
                 try:
@@ -61,7 +61,7 @@ class Answers:
                 except ValueError:                 # a line that was cut off when the program ended
                     continue
                 if r["prompt"] == self._prompt.get(r["kind"]):
-                    self._replies[(r["kind"], r["question"])] = r["reply"]
+                    self._replies.setdefault((r["kind"], r["question"]), r["reply"])
 
     def __len__(self):
         return len(self._replies)
