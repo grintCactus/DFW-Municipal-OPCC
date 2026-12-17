@@ -114,9 +114,9 @@ class Tables:
         """(Same-Item Matching over the city bids, ""), or (None, what is missing on this computer)"""
         wordings, vectors = library.Library(), meaning.stored()
         if wordings.missing:
-            return None, "the library of same items is missing: run data_intake/build_same_item_library.py"
+            return None, "the library of same items is missing: run deploy/tools/fetch_data.py"
         if vectors is None:
-            return None, "the vectors of the public wordings are missing: run data_intake/build_wording_vectors.py"
+            return None, "the vectors of the public wordings are missing: run deploy/tools/fetch_data.py"
         history = city_history.CityHistory([(q.project, q.wording, q.unit, q.price, q.quantity, q.year) for q in self.quotes],
                                            self.dates)
         return matching.SameItemMatching(wordings, history, vectors, deepseek.DeepSeek(), deepseek.Answers()), ""
@@ -169,7 +169,7 @@ def run_schedule(path, n_bidders=4, date=None):
     """Prices a schedule and prints how every number came about."""
     items, tab = read_schedule(path), Tables()
     if tab.missing:
-        sys.exit("missing: %s" % tab.missing)
+        sys.exit("missing: %s (deploy/tools/fetch_data.py gets it)" % tab.missing)
     read_lines(tab, items, date, lambda done, n: print("same-item matching: %d of %d lines read" % (done, n), file=sys.stderr))
     r = estimate(tab, items, n_bidders, date)
     money = lambda v: "{:,.2f}".format(v) if v else "-"

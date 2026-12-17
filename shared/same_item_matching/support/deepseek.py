@@ -50,14 +50,18 @@ class Answers:
         self.path, self._replies = path, {}
         self._prompt = {kind: _md5(MODEL + "\n" + before) for kind, (before, _, _) in KINDS.items()}
         if path and os.path.exists(path):
-            with open(path, encoding="utf-8") as f:
-                for line in f:
-                    try:
-                        r = json.loads(line)
-                    except ValueError:             # a line that was cut off when the program ended
-                        continue
-                    if r["prompt"] == self._prompt.get(r["kind"]):
-                        self._replies[(r["kind"], r["question"])] = r["reply"]
+            self.read(path)
+
+    def read(self, path):
+        """Takes the answers of this file as well."""
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                except ValueError:                 # a line that was cut off when the program ended
+                    continue
+                if r["prompt"] == self._prompt.get(r["kind"]):
+                    self._replies[(r["kind"], r["question"])] = r["reply"]
 
     def __len__(self):
         return len(self._replies)

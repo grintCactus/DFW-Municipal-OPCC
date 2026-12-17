@@ -56,9 +56,9 @@ class MadeUpModel:
 
 
 def bid_prices():
-    """Skips the tests that ask for it where the bid prices are missing: the public copy of the program has none."""
+    """Skips the tests that ask for it where the bid prices are missing: a fresh checkout has none."""
     if not os.path.exists(city_bids.PANEL):
-        raise unittest.SkipTest("the bid prices are not in this checkout: data/clean/master_panel.csv")
+        raise unittest.SkipTest("the bid prices are not in this checkout: run deploy/tools/fetch_data.py")
 
 
 def engine():

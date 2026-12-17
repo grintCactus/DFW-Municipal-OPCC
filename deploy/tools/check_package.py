@@ -5,8 +5,8 @@
 
   1  Every file of the package is the one in its MANIFEST.json.
   2  N public lettings are priced as new schedules on their own bid dates, here and in the package, through the page's own
-     requests: every number and every text of the estimate, the worksheet and the references is compared. A made-up model
-     (tests/made_up_model.py) compares the lines in both, the same way.
+     requests: every number and every text of the estimate, the worksheet, the references and the letting's own tabulation is
+     compared. A made-up model (tests/made_up_model.py) compares the lines in both, the same way.
   3  The package prices the known answer (known_answer/check.py).
   4  The online version as a visitor meets it: the access code, a file, the matching, the estimate, the exports, what is off.
 No question goes to DeepSeek.
@@ -31,6 +31,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(TOOLS))
@@ -52,13 +53,15 @@ def visit(root, schedules):
     assert app.ENGINE.state["ready"], app.ENGINE.state["error"]
     made_up_model.use(app.ENGINE)
 
-    def ask(path, body):
-        status, _, reply, _ = app.dispatch("POST", path, {"Content-Type": "application/json"}, json.dumps(body).encode())
+    def ask(path, body=None):
+        status, _, reply, _ = app.dispatch("GET" if body is None else "POST", path, {"Content-Type": "application/json"},
+                                           json.dumps(body).encode())
         assert status == 200, (path, status, reply[:300])
         return json.loads(reply)
     out = []
     for s in schedules:
-        told = {"classify": ask("/api/classify", {"bid_date": s["bid_date"], "lines": s["items"]})}
+        told = {"tabulation": ask("/api/letting?key=" + urllib.parse.quote(s.pop("letting"))),
+                "classify": ask("/api/classify", {"bid_date": s["bid_date"], "lines": s["items"]})}
         while True:
             told["match"] = ask("/api/match", {"bid_date": s["bid_date"], "lines": s["items"]})
             if told["match"]["state"] != "reading":
@@ -89,10 +92,10 @@ def schedules(n, neutral):
     out = []
     for date, p in able[::max(1, len(able) // n)][:n]:
         x = lettings[p]
-        out.append({"bid_date": date, "n_bidders": "auto" if len(out) % 2 else len(x["bidders"]), "owner": city_bids.owner_id(p),
-                    "work_type": x["work"] or "", "items": [{"row_id": "r%d" % i, "item_no": str(i), "description": text, "unit": unit,
-                                                             "quantity": quantity}
-                                                            for i, (text, unit, quantity) in enumerate(x["lines"], 1)]})
+        out.append({"letting": p, "bid_date": date, "n_bidders": "auto" if len(out) % 2 else len(x["bidders"]),
+                    "owner": city_bids.owner_id(p), "work_type": x["work"] or "",
+                    "items": [{"row_id": "r%d" % i, "item_no": str(i), "description": text, "unit": unit, "quantity": quantity}
+                              for i, (text, unit, quantity) in enumerate(x["lines"], 1)]})
     return out
 
 

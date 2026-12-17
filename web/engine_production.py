@@ -471,8 +471,8 @@ class ProductionEngine:
             t0 = time.time()
             tab = _E().Tables()
             if tab.missing:
-                raise RuntimeError("estimator inputs missing from data/clean: "
-                                   + tab.missing)
+                raise RuntimeError("the bid prices are missing (%s): run deploy/tools/fetch_data.py"
+                                   % tab.missing)
             if tab.same_item is not None and not ask_model:
                 tab.same_item.model = None
             self.state["step"] = "earlier lettings"

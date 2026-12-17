@@ -59,7 +59,7 @@ COLS = ("source_set", "project_key", "source", "bid_date",
         "date_precision", "item_no", "description", "desc_norm", "unit",
         "quantity", "bidder", "bidder_norm", "is_engineer_estimate",
         "is_low_bidder", "unit_price", "work_type", "competition_class",
-        "project_kind", "price_basis", "n_bidders")
+        "project_kind", "price_basis")
 
 
 def _f(v) -> Optional[float]:

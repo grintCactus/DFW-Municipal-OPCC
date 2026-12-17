@@ -1,8 +1,8 @@
-# Putting the page online
+# Putting the page online, and the data on another computer
 
 The online version of DFW Municipal OPCC is one container on a small cloud server. It stands beside version 1 (the Texas Public Works OPCC Estimator), which has its own repository, its own container and its own address, and which nothing here changes except for one entry in the web server that both share.
 
-**Nothing is sent before the owner says so.**
+**Nothing is sent before the owner says so.** Another computer gets the data with `tools/fetch_data.py` and needs nothing else of this folder.
 
 ## What is in this folder
 
@@ -14,8 +14,10 @@ The online version of DFW Municipal OPCC is one container on a small cloud serve
 | `tools/build_package.py` | Puts the package together. |
 | `tools/check_package.py` | Shows that the package does what this checkout does. |
 | `tools/fetch_model.py` | Fetches the small text model into `models/`. |
+| `tools/fetch_data.py` | Fetches the bid prices and what belongs to them into `data/`: the file that `data_bundle.json` names. |
+| `tools/build_data.py` | Makes that file. |
 | `tools/scan_public.py` | Looks for private patterns, home paths and e-mail addresses in files. Prints counts only. |
-| `dfw_package/` | **Built, never committed.** The package: it holds the bid prices and the library of same items. |
+| `dfw_package/`, `dfw_package_data/` | **Built, never committed.** The package, and the data file for a release. |
 
 ## Update the page
 
@@ -32,6 +34,16 @@ None of the three asks DeepSeek, except for one question at the end of the last,
 **The package** holds the programs, the rows of public city bid tabulations with the columns that the page reads, the library of same items, the vectors of the public wordings, the public page of each letting, and the text model. It is cut from the working copy's tables, which also hold a private test set and the locked public test set: their rows never go in, and a wording of the library that stands in no public row stops the build (`tests/test_deploy.py`). A public text that holds a private pattern of the owner's computer gets a neutral word in its place, the same one everywhere.
 
 **The check** prices public lettings here and in the package and compares every number and text, then opens the package as the online page and goes through a visit. On a Mac the package is shut in meanwhile: it cannot read the checkout or reach the internet, and it can write nothing but its own answers. `upload.sh` refuses a package that has not passed.
+
+## The data for another computer
+
+The data file holds the tables of the package, DeepSeek's answers about the public lines, and the locked test set in files of their own. It is made from a package that has passed its check:
+
+```bash
+.venv/bin/python deploy/tools/build_data.py data-2026-12-17 data/llm_labels/deepseek_answers_*/answers.jsonl
+```
+
+This writes `dfw_package_data/dfw-opcc-data-2026-12-17.tar.gz` and `data_bundle.json`, which names the file with its size and SHA-256. Commit `data_bundle.json`: `fetch_data.py` takes no other file. The page's own answers never go in, because they may belong to a line that somebody typed; the program refuses that file. After the owner's word the file goes into a release of the same name in the public repository.
 
 ## On the server
 

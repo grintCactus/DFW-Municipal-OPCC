@@ -5,7 +5,7 @@
   web/, shared/          as they stand in that commit, so nothing that is only on this computer
   Dockerfile and so on   deploy/package/, from the same commit
   data/clean/            what the page reads, and of that only what is public:
-      master_panel.csv        the rows of the public city bid tabulations, with the columns that shared/city_bids.py reads
+      master_panel.csv        the rows of the public city bid tabulations, with the columns that the page reads
       project_metadata.csv    the rows about their files
       same_item_*             the library of same items; a wording in it that is not public stops the build
       semantic_desc_*         the vectors of the public wordings
@@ -48,6 +48,7 @@ from same_item_matching.support import deepseek, library  # noqa: E402
 PACKAGE = os.path.join(REPO, "deploy", "dfw_package")
 CLEAN = os.path.join(REPO, "data", "clean")
 SCHEDULE = os.path.join(REPO, "tests", "fixtures", "takeoff_public_creek_bank.csv")
+COLUMNS = tuple(dict.fromkeys(city_bids.COLUMNS + lettings.COLS))       # of the bid prices: what the page reads
 NUMBERS = ("bid_date", "year", "quantity", "unit_price")       # never rewritten; a pattern in one of them stops the build
 
 
@@ -96,7 +97,7 @@ def bids(panel, out, neutral):
     with open(panel, encoding="utf-8-sig", newline="") as f, open(out, "w", encoding="utf-8", newline="") as g:
         rows, write = csv.reader(f), csv.writer(g, lineterminator="\n")
         head = next(rows)
-        at = {name: head.index(name) for name in city_bids.COLUMNS}
+        at = {name: head.index(name) for name in COLUMNS}
         write.writerow(at)
         for row in rows:
             file = row[at["project_key"]].split("::")[0]

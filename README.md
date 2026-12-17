@@ -16,25 +16,24 @@ The estimator stays in charge. Every price can be changed, and the result goes o
 
 ## What is here, and what is not
 
-This is **the program only**.
-
 | Folder | What it is |
 |---|---|
 | `web/` | What a click on the page uses: the page, the reading of a takeoff, the estimate, the worksheet and the exports |
 | `shared/` | What the page and the data work both use: Same-Item Matching, the reader of one bid tabulation, the OCR of a page, the text model |
 | `data_intake/` | What runs only when new bids come in: finding and reading the public documents, the tables, the library of same items, the checks |
-| `deploy/` | What puts the page on a server |
+| `deploy/` | What fetches the data, and what puts the page on a server |
 | `tests/` | The tests, the checks and the programs that measure accuracy |
 
-Not in the public repository:
+**The data come in a second step,** as one file of a release of this repository (56 MB), which `deploy/tools/fetch_data.py` fetches and puts in place. All of it was made from public documents:
 
-- **the bid prices** (205,000 unit prices from 971 public bid tabulations of 2020 to 2026) **and the library of same items**;
-- a key for the language model;
-- the maintainers' documents, to which some comments in the programs point.
+- **the bid prices:** 205,000 unit prices from 971 public bid tabulations of 2020 to 2026, with the public page that each came from;
+- **the library of same items:** what each of 33,499 public wordings is, and 22,682 pairs that a review found to be the same item;
+- **the language model's answers** about the lines of these projects, so that they can be priced again without asking it;
+- **the locked test set:** the bid prices of 71 more public tabulations, drawn at random, from which no price is ever made.
 
-**So the program gives no prices by itself.** The page opens without the tables, but it cannot estimate. With tables of bid prices alone it still finds no same items, because the library is not there.
+Without the data the page opens, but it gives no price.
 
-The public documents behind the prices are at https://github.com/grintCactus/texas-public-works-bid-tabs, with the source page of each file.
+Not here: a key for the language model, and the maintainers' documents, to which some comments in the programs point. Most of the public documents themselves are at https://github.com/grintCactus/texas-public-works-bid-tabs, with the source page of each file.
 
 ## How a price is made
 
@@ -67,43 +66,68 @@ each new wording is read once: what kind of work it is, its attributes, what it 
 
 ## How close it comes
 
-230 public city projects bid from January 2024 to November 2026 were priced again, each one only from bids made before it and with its real number of bidders. Compared are the 8,443 unit-priced lines that have an earlier bid of the same item.
+232 public city projects bid from January 2024 to November 2026 were priced again, each one only from bids made before it and with its real number of bidders. Compared are the 8,920 unit-priced lines that have an earlier bid of the same item. `tests/back_test.py` prints these figures again from the data (below).
 
 | Project totals | |
 |---|---|
 | Half of the P50 figures were within | 17% of the low bid |
-| The low bid was above P70 on | 25% of the projects (aim: 30%) |
-| The low bid was above P80 on | 13% of the projects (limit: 20%) |
+| The low bid was above P70 on | 28% of the projects (aim: 30%) |
+| The low bid was above P80 on | 14% of the projects (limit: 20%) |
 
-| Earlier projects with the same item | Half of the lines were within |
-|---|---|
-| 1 | 41% of the middle bidder's price |
-| 2 | 33% |
-| 3 to 4 | 32% |
-| 5 to 9 | 25% |
-| 10 or more | 22% |
+| Earlier projects with the same item | Lines | Half of them were within |
+|---|---|---|
+| 1 | 392 | 52% of the middle bidder's price |
+| 2 | 352 | 42% |
+| 3 to 4 | 646 | 36% |
+| 5 to 9 | 1,828 | 28% |
+| 10 or more | 5,702 | 23% |
 
-- Another 982 unit-priced lines of these projects had no earlier bid of the same item and got no price.
+- Another 797 unit-priced lines of these projects had no earlier bid of the same item and got no price.
 - About one reference in six is wrong, most often because the item has a part more or less than the line. All references are listed: look at them where a price matters.
-- The figures were measured with the language model in use until December 16, 2026. On 450 other lines DeepSeek found more of the right references (79% instead of 65%); the single prices were about as close.
+- The figure beside each line on the page is still the one of the language model in use until December 16, 2026: 41%, 33%, 32%, 25% and 22%. DeepSeek finds more references, so fewer lines stand on one or two projects, and those that do are the harder ones.
 - City data is thin. Many items have few earlier bids, and scanned tabulations lose lines.
 
 ## Running it
 
-Python 3.12 on macOS or Linux.
+Python 3.12 on macOS or Linux. It does not start on Windows.
 
 ```bash
-python3 -m venv .venv
+git clone https://github.com/grintCactus/DFW-Municipal-OPCC.git
+cd DFW-Municipal-OPCC
+python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python deploy/tools/fetch_model.py      # the small text model -> models/ (133 MB)
-.venv/bin/python web/run.py                        # http://127.0.0.1:8017/
+.venv/bin/python deploy/tools/fetch_model.py       # the small text model (133 MB)
+.venv/bin/python deploy/tools/fetch_data.py        # the data (56 MB)
+.venv/bin/python web/run.py                         # http://127.0.0.1:8017/
 ```
 
+**The key.** Lines of a new takeoff go to DeepSeek, and that needs a key. It never belongs in a file of the project.
+
+```bash
+security add-generic-password -a deepseek -s deepseek-api-key -w      # on a Mac, once: asks for the key and keeps it in the Keychain
+read -rs DEEPSEEK_API_KEY && export DEEPSEEK_API_KEY                   # anywhere, for this window: paste the key, it is not shown
+```
+
+Without a key the page gives no price for a line that it has not compared before. The tests and the back-test need none.
+
 - Reading PDF takeoffs needs `pdftotext` (poppler), scanned ones Tesseract too (macOS: `brew install poppler tesseract`; Debian/Ubuntu: `apt-get install poppler-utils tesseract-ocr`).
-- The tables belong in `data/clean/`. `bash data_intake/rebuild_all.sh` makes them from the documents under `data/external/`.
-- The key for DeepSeek is read from `DEEPSEEK_API_KEY` or, on a Mac, from the Keychain (service `deepseek-api-key`). It never belongs in a file of the project.
-- `.venv/bin/python web/run.py --test` runs the tests. Those that need the bid prices, PDF tools or a browser (`requirements-dev.txt`) are skipped where these are missing. None of them asks DeepSeek.
 - The page has its own user manual. To put it on a server, see [`deploy/README.md`](deploy/README.md).
+- New bids come in as documents under `data/external/`; `bash data_intake/rebuild_all.sh` makes the tables from them.
+
+## Testing it
+
+```bash
+.venv/bin/python web/run.py --test                  # every test of the program, half a minute
+.venv/bin/python tests/integration_check.py tests/fixtures/takeoff_public_creek_bank.csv --bidders 5 --bid-date 2025-03-10
+.venv/bin/python tests/back_test.py                 # how close it comes: the 232 projects above, a minute
+```
+
+None of the three asks DeepSeek.
+
+- **The tests** that need PDF tools, a browser (`requirements-dev.txt`) or the source documents are skipped where these are missing. None may fail.
+- **The check** prices a public schedule of 43 lines. It must give P50 $665,134.51, P70 $742,738.83 and P80 $865,465.55 and end with `IDENTICAL`.
+- **The back-test** prices with the same program as the page. Run it before and after a change of the method.
+- **The locked test set** has not been priced with this method yet. `tests/back_test.py --locked "WHY" --ask` does it and puts about 3,000 questions to DeepSeek. It is there to confirm, once, a decision that was written down before: a set that a method was tuned on says nothing about new projects any more.
 
 ## The rules it keeps
 

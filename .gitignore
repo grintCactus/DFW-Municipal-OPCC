@@ -10,6 +10,7 @@ __pycache__/
 # is versioned.
 data/*
 !data/test_holdout/
+data/test_holdout/locked_projects.csv
 handoff/
 /reports/
 docs/HANDBOOK_internal.md

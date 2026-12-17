@@ -1,6 +1,9 @@
-"""What goes to the server (deploy/): public rows only, and version 1 is left alone. Made-up tables; nothing is built or sent."""
+"""What goes to the server and into the data file of a release (deploy/): public rows only, and version 1 is left alone. Made-up
+tables; nothing is built or sent."""
 
 import csv
+import gzip
+import hashlib
 import json
 import os
 import re
@@ -14,9 +17,10 @@ import folders  # noqa: E402 (puts web/, shared/ and data_intake/ on the path)
 
 DEPLOY = os.path.join(folders.ROOT, "deploy")
 sys.path.append(os.path.join(DEPLOY, "tools"))
+import build_data  # noqa: E402
 import build_package  # noqa: E402
 import check_package  # noqa: E402
-import city_bids  # noqa: E402
+import fetch_data  # noqa: E402
 import numpy as np  # noqa: E402
 import semantic_embed  # noqa: E402
 from same_item_matching.support import library  # noqa: E402
@@ -51,7 +55,7 @@ class Package(unittest.TestCase):
     def bids(self, rows=ROWS):
         source, out = os.path.join(self.source, "master_panel.csv"), os.path.join(self.out, "master_panel.csv")
         with open(source, "w", encoding="utf-8", newline="") as f:
-            w = csv.DictWriter(f, ("other", *city_bids.COLUMNS), restval="")
+            w = csv.DictWriter(f, ("other", *build_package.COLUMNS), restval="")
             w.writeheader()
             for source_set, kind, project, wording in rows:
                 w.writerow({"source_set": source_set, "source": kind, "project_key": project, "desc_norm": wording,
@@ -64,7 +68,7 @@ class Package(unittest.TestCase):
         self.assertEqual(public, {"gabion wall", "secretword creek wall", "riprap"})
         for never in ("private", "locked", "riprap", "secretword"):
             self.assertNotIn(never, text)
-        self.assertEqual(text.splitlines()[0], ",".join(city_bids.COLUMNS))
+        self.assertEqual(text.splitlines()[0], ",".join(build_package.COLUMNS))
 
     def test_a_private_word_in_a_public_text_becomes_a_neutral_one_and_a_number_stays(self):
         _, text = self.bids()
@@ -96,6 +100,75 @@ class Package(unittest.TestCase):
         self.assertEqual(build_package.vectors(self.source, self.out, {"gabion wall", "riprap"}, self.neutral), 2)
         self.assertEqual(json.loads(read(self.out, semantic_embed.INDEX_NAME)), ["gabion wall", "riprap"])
         self.assertEqual(np.load(os.path.join(self.out, semantic_embed.VECTORS_NAME)).tolist(), [[2.0, 3.0], [4.0, 5.0]])
+
+
+    def test_the_locked_rows_go_into_a_file_of_their_own(self):
+        self.bids()
+        out = os.path.join(self.out, "locked.csv")
+        self.assertEqual(build_data.locked(os.path.join(self.source, "master_panel.csv"), out, self.neutral), 1)
+        with open(out, encoding="utf-8", newline="") as f:
+            self.assertEqual([(r["source_set"], r["desc_norm"]) for r in csv.DictReader(f)], [("public_test", "a locked wording")])
+
+    def test_an_answer_stands_under_the_question_as_the_package_has_it(self):
+        md5 = lambda text: hashlib.md5(text.encode()).hexdigest()
+        answers = os.path.join(self.source, "answers.jsonl")
+        asked = {"1. gabion wall": "1 S", "1. Secretword creek wall": "1 Secretword creek wall S"}
+        with open(answers, "w", encoding="utf-8") as f:
+            f.writelines(json.dumps({"kind": "judge", "prompt": "p", "question": md5(q), "reply": r}) + "\n" for q, r in asked.items())
+        with gzip.open(os.path.join(self.source, "questions.jsonl.gz"), "wt", encoding="utf-8") as f:
+            f.writelines(json.dumps({"question": q}) + "\n" for q in asked)
+        out = os.path.join(self.out, "answers.jsonl")
+        self.assertEqual(build_data.answers([answers, answers], out, self.neutral), (2, 1))
+        self.assertEqual({r["question"]: r["reply"] for r in map(json.loads, read(out).splitlines())},
+                         {md5("1. gabion wall"): "1 S", md5("1. Redacted creek wall"): "1 Redacted creek wall S"})
+
+    def test_the_page_s_own_answers_never_go_out(self):
+        with self.assertRaisesRegex(SystemExit, "the page's own file"):
+            build_data.answers([build_data.deepseek.ANSWERS], os.path.join(self.out, "answers.jsonl"), self.neutral)
+
+
+class DataFile(unittest.TestCase):
+    """fetch_data.py puts the file of a release in place on another computer."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        new, self.root = os.path.join(folder.name, "new"), os.path.join(folder.name, "checkout")
+        self.file = os.path.join(folder.name, "data.tar.gz")
+        self.table, self.answers = (os.path.join(self.root, *path) for path in (
+            ("data", "clean", "master_panel.csv"), ("web", ".local", "same_item_answers.jsonl")))
+        os.makedirs(os.path.join(new, "data", "clean")), os.makedirs(os.path.dirname(self.answers))
+        answer = lambda n: json.dumps({"kind": "judge", "prompt": "p", "question": str(n), "reply": "S"}) + "\n"
+        for path, text in ((os.path.join(new, "data", "clean", "master_panel.csv"), "a table\n"),
+                           (os.path.join(new, "answers.jsonl"), answer(1) + answer(2)),
+                           (self.answers, answer(0) + answer(1) + '{"kind": "cut o')):
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+        build_data.pack(new, self.file, 1_700_000_000)
+        with open(self.file, "rb") as f:
+            self.what = {"sha256": hashlib.file_digest(f, "sha256").hexdigest()}
+
+    def test_the_tables_are_put_in_place_and_the_answers_added(self):
+        self.assertEqual(fetch_data.unpack(self.file, self.what, self.root), ["1 files", "1 answers of DeepSeek"])
+        self.assertEqual((read(self.table), os.path.getmtime(self.table)), ("a table\n", 1_700_000_000))
+        self.assertEqual(re.findall(r'^{.*"question": "(\d)".*}$', read(self.answers), re.M), ["0", "1", "2"])
+        self.assertFalse(os.path.exists(os.path.join(self.root, "answers.jsonl")))
+
+    def test_another_file_is_not_unpacked(self):
+        with self.assertRaisesRegex(SystemExit, "not the one"):
+            fetch_data.unpack(self.file, {"sha256": "0" * 64}, self.root)
+        self.assertFalse(os.path.exists(self.table))
+
+    def test_what_is_there_stays_unless_told_otherwise(self):
+        os.makedirs(os.path.dirname(self.table))
+        with open(self.table, "w", encoding="utf-8") as f:
+            f.write("a larger table\n")
+        before = read(self.answers)
+        with self.assertRaisesRegex(SystemExit, "Nothing was changed"):
+            fetch_data.unpack(self.file, self.what, self.root)
+        self.assertEqual((read(self.table), read(self.answers)), ("a larger table\n", before))
+        fetch_data.unpack(self.file, self.what, self.root, replace=True)
+        self.assertEqual(read(self.table), "a table\n")
 
 
 class Server(unittest.TestCase):
