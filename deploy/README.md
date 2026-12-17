@@ -2,7 +2,7 @@
 
 The online version of DFW Municipal OPCC is one container on a small cloud server. It stands beside version 1 (the Texas Public Works OPCC Estimator), which has its own repository, its own container and its own address, and which nothing here changes except for one entry in the web server that both share.
 
-**Nothing is sent before the owner says so.** Another computer gets the data with `tools/fetch_data.py` and needs nothing else of this folder.
+**Nothing is sent before the owner says so.** Another computer gets the text model and the data with `tools/fetch_model.py` and `tools/fetch_data.py` and needs nothing else of this folder.
 
 ## What is in this folder
 
@@ -21,7 +21,7 @@ The online version of DFW Municipal OPCC is one container on a small cloud serve
 
 ## Update the page
 
-On the owner's working copy, which has the tables. Commit first: the package takes `web/` and `shared/` from the last commit.
+On the owner's working copy only: the library of same items is checked against rows that the data file for other computers does not have. Commit first: the package takes `web/` and `shared/` from the last commit.
 
 ```bash
 .venv/bin/python deploy/tools/build_package.py       # about 1.5 minutes; must end with "scan CLEAN"

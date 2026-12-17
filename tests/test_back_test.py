@@ -110,6 +110,15 @@ class LockedSet(unittest.TestCase):
         with open(self.log, encoding="utf-8", newline="") as f:
             return [(r["action"], r["decision_registered_in"]) for r in csv.DictReader(f)]
 
+    def test_the_answers_of_a_file_take_the_place_of_the_page_s_own(self):
+        file = os.path.join(os.path.dirname(self.log), "answers.jsonl")
+        B.deepseek.Answers(file).update({("judge", "a question"): "1|S"})
+        self.run_("--answers", file)
+        answers = self.tables.same_item.answers
+        self.assertEqual((len(answers), answers.get(("judge", "a question")), answers.path), (1, "1|S", None))
+        with self.assertRaises(SystemExit):
+            self.run_("--answers", file, "--ask")
+
     def test_an_ordinary_run_does_not_see_it(self):
         self.run_()
         self.assertEqual((self.seen, os.path.exists(self.log)), (["open"], False))

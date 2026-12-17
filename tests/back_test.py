@@ -5,7 +5,7 @@ and compared with what its bidders asked.
     .venv/bin/python tests/back_test.py --locked "WHY"   the locked test set: public projects that no price is ever made from
 
   --since DAY      the projects from this day on (default 2024-01-01)
-  --answers FILE   also uses DeepSeek's answers in this file, or in several (the owner's computer keeps them outside the page)
+  --answers FILE   takes DeepSeek's answers from this file, or from several, and not from the page's own (the owner's computer)
   --ask            has DeepSeek compare the lines that it has not compared yet; without it their number is shown
   --save FILE      every project and line, in the form that tests/build_city_accuracy.py reads
 
@@ -33,6 +33,7 @@ from folders import ROOT
 import city_bids
 import estimate_low_bid
 from fixed_numbers import CALIBRATION
+from same_item_matching.support import deepseek
 from same_item_matching.support.ignore_rule import ignored
 
 LOCKED = os.path.join(ROOT, "data", "test_holdout", "locked_projects.csv")
@@ -181,9 +182,13 @@ def main():
     a = parser.parse_args()
     if a.locked is not None and not a.locked.strip():
         parser.error("--locked needs the decision that the run confirms, and where it was written down")
+    if a.ask and a.answers:
+        parser.error("--ask keeps what it learns with the page's own answers: not together with --answers")
     tab = estimate_low_bid.Tables()
     if tab.missing or tab.same_item is None:
         sys.exit("the bid prices or the library of same items are missing: run deploy/tools/fetch_data.py")
+    if a.answers:
+        tab.same_item.answers = deepseek.Answers(None)
     for file in a.answers:
         tab.same_item.answers.read(file)
     some = [p for p in projects(*(locked() if a.locked else (tab.quotes, tab.dates))) if p.date >= a.since]

@@ -72,15 +72,15 @@ each new wording is read once: what kind of work it is, its attributes, what it 
 |---|---|
 | Half of the P50 figures were within | 17% of the low bid |
 | The low bid was above P70 on | 28% of the projects (aim: 30%) |
-| The low bid was above P80 on | 14% of the projects (limit: 20%) |
+| The low bid was above P80 on | 13% of the projects (limit: 20%) |
 
 | Earlier projects with the same item | Lines | Half of them were within |
 |---|---|---|
-| 1 | 392 | 52% of the middle bidder's price |
-| 2 | 352 | 42% |
-| 3 to 4 | 646 | 36% |
-| 5 to 9 | 1,828 | 28% |
-| 10 or more | 5,702 | 23% |
+| 1 | 391 | 52% of the middle bidder's price |
+| 2 | 353 | 42% |
+| 3 to 4 | 647 | 36% |
+| 5 to 9 | 1,829 | 27% |
+| 10 or more | 5,700 | 23% |
 
 - Another 797 unit-priced lines of these projects had no earlier bid of the same item and got no price.
 - About one reference in six is wrong, most often because the item has a part more or less than the line. All references are listed: look at them where a price matters.
