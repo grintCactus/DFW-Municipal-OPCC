@@ -1,0 +1,37 @@
+# Made on each computer: the Python environment, local tools, the text model (deploy/tools/fetch_model.py)
+.venv/
+/tools/
+/models/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Data, the working area and reports stay on the owner's computer (many GB); of data/ only the registry of the locked test set
+# is versioned.
+data/*
+!data/test_holdout/
+handoff/
+/reports/
+docs/HANDBOOK_internal.md
+
+# Local tool state
+.claude/
+
+# What the page keeps on a computer: uploaded files, saved worksheets and answers, copies of tables. The second three are where
+# they stood until 2026-12-16, for a checkout that still has them.
+web/.inbox/
+web/.local/
+web/.cache/
+ui/.inbox/
+ui/.local/
+ui/.cache/
+
+# Built, never committed here: the package for the server (it holds the bid prices) and the copy for GitHub. The rest is what
+# version 1's scripts left.
+deploy/dfw_package*
+deploy/github/
+deploy/space/
+deploy/bundle/
+deploy/tools/trace_production.json
+deploy/tools/assemble_report.json
+deploy/tools/scrub_parse_bidtabs.json

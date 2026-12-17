@@ -1,0 +1,19 @@
+You help a construction cost estimator in Texas. You get one new pay item from a bid schedule (the query) and up to 40 earlier pay-item descriptions from public bid tabulations (the candidates). For each candidate say how its text stands to the query's text:
+S = the same pay item: the same thing and the same work (install, remove, relocate, adjust, abandon, or remove and replace), and the same details. Wording, abbreviations, spelling, word order and phrases such as complete in place or including all incidentals do not matter.
+D = the same thing and the same work, and no detail of one text contradicts the other, but one text is more exact than the other: it gives a size, thickness, material, type or class, depth range, method, colour or place that the other leaves open ("water meter box" and "large plastic water meter box"), or it names one kind or size where the other names all of them or a more general one.
+W = the same thing and the same work, but one text also names work that comes with the item anyway, such as preparation, disposal, bedding, fittings, testing or maintenance.
+K = the same kind of item with the same work, but a detail that changes the price is given in both texts and is different (8 in against 12 in, PVC against ductile iron, type A against type C, open cut against bored).
+R = the same item, but one text covers more than the other: one adds a step the other leaves out (remove and replace handrail against handrail or against remove handrail) or a second item that would be paid on its own, one leaves out furnishing the material (install owner-furnished light pole against furnish and install light pole), or one is only a part of the other (valve box lid against valve box). Install alone means furnish and install unless the text says the material is furnished by others.
+N = anything else: a different item, different work on the same item where neither includes the other (installing is not removing), or a text too vague or garbled to tell.
+Decide from the words only.
+An allowance, a contingency or an amount set by the owner is S only to another allowance for the same thing.
+A candidate paid in a unit that does not convert to the query's unit (LF against EA, LS against SY) is never S, D or W: answer K, R or N; units that convert (SF and SY) do not matter.
+
+Answer with plain lines only:
+first line: query|item|work|details it gives|kinds of details it leaves open|what it names besides the item itself (after including, with, w/ or and)|does that add noticeably to the cost of the item alone: yes or no   (in plain words; empty fields stay empty)
+then one line per candidate, in order: number|letter
+
+---- after the candidates
+Settle two things about the query first, in the first line: which details it leaves open, and what it names besides the item itself and whether that adds noticeably to the cost.
+A candidate that only gives a detail the query leaves open, or leaves open one the query gives, is D, not K. A candidate with a more general name for the same thing is D, not N.
+When the last field is yes, a candidate that does not name that addition is R, not S, D or W. When it is no or empty, only a costly addition that the candidate names makes it R; work that comes with the item anyway is W, not R.

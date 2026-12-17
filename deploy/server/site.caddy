@@ -1,0 +1,23 @@
+# BEGIN dfw-opcc: DFW Municipal OPCC, written by ~/dfw-opcc/server/setup.sh
+SITE {
+	encode zstd gzip
+	# the page itself takes no more than 25 MB
+	request_body {
+		max_size 26MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	# one line for each request, as for version 1: time, address of the visitor, path, status, browser; 90 days
+	log {
+		output file /data/dfw-opcc-access.log {
+			roll_size 10MiB
+			roll_keep 10
+			roll_keep_for 2160h
+		}
+		format json
+	}
+	reverse_proxy dfw-opcc:7860
+}
+# END dfw-opcc

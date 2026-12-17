@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DFW Municipal OPCC</title>
+<script>
+/* Theme before first paint (no flash): a stored Light / Dark choice, else
+   the system's preference. Storage may be blocked; the page still works. */
+(function () {
+  var mode = 'system';
+  try {
+    var m = window.localStorage.getItem('bid-estimator-theme');
+    if (m === 'light' || m === 'dark') mode = m;
+  } catch (e) { /* storage blocked: follow the system */ }
+  var dark = mode === 'dark' || (mode === 'system' && !!window.matchMedia
+    && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-theme-mode', mode);
+})();
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+<header class="topbar">
+  <div class="brand">DFW Municipal OPCC</div>
+  <nav class="jump" id="jump">
+    <a href="#sec-input"><span class="num">1</span>Takeoff</a>
+    <a href="#sec-project"><span class="num">2</span>Project</a>
+    <a href="#sec-results" class="off" id="jump-results"><span class="num">3</span>Estimate</a>
+    <a href="#sec-export" class="off" id="jump-export"><span class="num">4</span>Export</a>
+    <a href="/manual.html" id="user-manual" target="_blank" rel="noopener">User Manual</a>
+  </nav>
+</header>
+
+<!-- ====================================================== STATUS BAR -->
+<div class="statusbar" id="statusbar">
+  <div id="status-items"></div>
+  <div class="theme" id="theme-toggle" role="group" aria-label="Theme">
+    <span class="slab">Theme</span>
+    <div class="seg">
+      <button type="button" data-mode="system" aria-pressed="false">System</button>
+      <button type="button" data-mode="light" aria-pressed="false">Light</button>
+      <button type="button" data-mode="dark" aria-pressed="false">Dark</button>
+    </div>
+  </div>
+</div>
+
+<main>
+
+<!-- =================================================== ONLINE VERSION -->
+<div class="notice caution public-only public-banner" id="public-banner" role="note">
+  <span class="ic">!</span>
+  <div class="body-txt">
+    <b>Online version.</b> Files you upload are processed on this server and not
+    stored. The description and unit of each line go to DeepSeek, an outside
+    service, and its answers are kept on this server. Do not upload confidential
+    documents. Saved worksheets stay in this browser. Source code:
+    <a id="public-repo" href="https://github.com/grintCactus/DFW-Municipal-OPCC"
+       target="_blank" rel="noopener noreferrer">GitHub</a>.
+  </div>
+</div>
+
+<!-- ============================================================ INPUT -->
+<section class="panel" id="sec-input">
+  <h2><span class="secnum">1</span>Takeoff
+    <span class="hint">item &middot; description &middot; unit &middot; quantity</span></h2>
+  <div class="body">
+    <div class="grid-input">
+      <div>
+        <!-- start here: a blank Excel takeoff to fill in and paste back
+             (user, 2026-11-21) -->
+        <div class="tplbar" id="template-bar">
+          <a class="btn sm" id="btn-template" href="/api/takeoff/template.xlsx"
+             download="takeoff_template.xlsx">Download the takeoff template (Excel)</a>
+          <span class="muted-note">One pay item per row. Include the header row when pasting.</span>
+        </div>
+        <div class="tabs" id="input-tabs">
+          <button data-pane="paste" aria-selected="true">Paste text</button>
+          <button data-pane="file">Upload file</button>
+        </div>
+        <div class="tabpane active" id="pane-paste">
+          <textarea id="paste-text" spellcheck="false"
+            placeholder="One item per line. Tab, pipe, comma or column-aligned all work.&#10;&#10;101&#9;Mobilization&#9;LS&#9;1&#10;102&#9;Unclassified Channel Excavation&#9;CY&#9;4,200&#10;103&#9;Grouted Rock Riprap, 18 inch&#9;SY&#9;2,600"></textarea>
+          <div class="row-actions" style="margin-top:8px">
+            <button class="btn primary" id="btn-parse-text">Read items</button>
+            <button class="btn ghost sm" id="btn-sample">Load an example</button>
+          </div>
+        </div>
+        <div class="tabpane" id="pane-file">
+          <div class="dropzone" id="dropzone">
+            <div class="big">Drop a takeoff here, or click to choose</div>
+            <div class="small">Excel &middot; CSV &middot; PDF &middot; Word</div>
+          </div>
+          <!-- AI mode: the one place for reading with AI (user, 2026-11-21:
+               it replaces "Read a PDF with Claude"; files still go in through
+               the drop area above). Not built yet: nothing is read or sent. -->
+          <div class="aimode" id="ai-mode">
+            <button class="btn sm" id="btn-ai-mode" type="button" aria-expanded="false"
+                    aria-controls="ai-mode-panel">AI mode</button>
+            <span class="muted-note">Read drawings and documents by AI (coming later).</span>
+          </div>
+          <div class="aimode-panel" id="ai-mode-panel" hidden>
+            <div class="aimode-head">AI mode <span class="soon">Coming later</span></div>
+            <p>Reading drawings and specifications by AI is not available yet.</p>
+            <div class="row-actions">
+              <button class="btn primary" id="btn-ai-read" type="button" disabled>Read by AI</button>
+            </div>
+          </div>
+          <input type="file" id="file-input" hidden
+                 accept=".xlsx,.xlsm,.csv,.txt,.tsv,.pdf,.docx,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp">
+          <div id="file-status" style="margin-top:9px"></div>
+          <div class="muted-note public-only">Files you upload are processed on this
+            server and not stored. Do not upload confidential documents.</div>
+        </div>
+        <div class="muted-note" style="margin-top:9px">The description and unit of each line go to DeepSeek, an outside
+          service, which compares them with earlier bids. Quantities, prices and files
+          <span class="local-only">stay on this computer</span><span class="public-only">are not sent to it</span>.</div>
+      </div>
+    </div>
+
+    <div id="parse-notes"></div>
+  </div>
+
+  <div class="gridhead" id="grid-head" hidden>
+    <span class="hint" id="review-count"></span>
+    <span class="hint">Each line is priced from earlier city bids of the same item. A line without one needs your price.</span>
+    <div class="legend-heading" id="match-note" role="status" hidden></div>
+    <div class="legend-heading" id="takeoff-price-hint" role="status"></div>
+    <div class="legend-heading" id="grid-legend-heading" hidden>What the colors mean</div>
+    <ul class="legend" id="grid-legend" aria-labelledby="grid-legend-heading"></ul>
+    <div class="legend-note">An item without a warning still needs review; it is not a high-confidence rating.</div>
+  </div>
+  <div class="tablewrap" id="grid-wrap" hidden>
+    <table class="grid" id="review-table" role="table" aria-label="Takeoff items">
+      <thead>
+        <tr>
+          <th style="width:28px" title="Include in the estimate">&#10003;</th>
+          <th style="width:58px">Item</th>
+          <th>Description</th>
+          <th style="width:70px">Unit</th>
+          <th style="width:100px" class="num">Quantity</th>
+          <th style="width:330px">Earlier bids <span class="thnote">of the same item</span></th>
+          <th style="width:130px" class="num" title="Review amounts and percentages here. Fill in flagged items under Pricing inputs.">Line amount</th>
+          <th style="width:96px"></th>
+        </tr>
+      </thead>
+      <tbody id="review-body"></tbody>
+    </table>
+  </div>
+  <div class="addrow-bar" id="addrow-bar" hidden>
+    <button class="btn addrow" id="btn-add-row" type="button">+ Add row</button>
+    <button class="btn ghost sm" id="btn-renumber" type="button"
+            title="Number the items 1, 2, 3 &hellip; (or on from the first item&rsquo;s number) in the order shown">Renumber items</button>
+  </div>
+  <div id="sr-live" class="sr-only" aria-live="polite"></div>
+  <details class="fold pad" id="skipped-fold" hidden><summary>Rows not treated as pay items</summary></details>
+</section>
+
+<!-- ========================================================== PROJECT -->
+<section class="panel" id="sec-project">
+  <h2><span class="secnum">2</span>Project details</h2>
+  <div class="body">
+    <div class="grid-project">
+      <div>
+        <label class="field">
+          <span class="lab">Owner <span class="dim">(optional)</span></span>
+          <input type="text" id="in-owner" list="owner-list" autocomplete="off"
+                 placeholder="Type or pick an owner">
+          <datalist id="owner-list"></datalist>
+          <span class="sub" id="owner-note">Choose from the list or type an owner.</span>
+        </label>
+        <label class="field">
+          <span class="lab">Work type <span class="dim">(optional)</span></span>
+          <input type="text" id="in-worktype" list="worktype-list" autocomplete="off"
+                 placeholder="Type or pick a work type">
+          <datalist id="worktype-list"></datalist>
+          <span class="sub" id="worktype-note">Choose from the list or type a work type.</span>
+        </label>
+      </div>
+      <div>
+        <label class="field">
+          <span class="lab">Bid date</span>
+          <input type="date" id="in-biddate">
+        </label>
+        <label class="field">
+          <span class="lab">Expected bidders</span>
+          <div class="inline">
+            <input type="number" id="in-bidders" min="1" max="60" step="1" placeholder="Auto">
+            <button class="btn ghost sm" id="btn-bidders-reset" hidden>Use suggestion</button>
+          </div>
+          <span class="sub" id="bidders-hint">Prefilled from earlier jobs once the
+            takeoff is read. Edit it if you know better.</span>
+        </label>
+        <div id="discount-preview"></div>
+      </div>
+    </div>
+    <div class="hr"></div>
+    <label class="field" for="in-contingency">
+      <span class="lab" id="contingency-label">Construction contingency</span>
+      <select id="in-contingency" data-fk="ws:contingency" aria-labelledby="contingency-label" aria-describedby="contingency-note">
+        <option value="0">None (0%)</option>
+        <option value="5">5%</option>
+        <option value="10" selected>10%</option>
+        <option value="15">15%</option>
+        <option value="20">20%</option>
+        <option value="25">25%</option>
+      </select>
+      <span class="sub" id="contingency-note">Added to the worksheet subtotal.</span>
+    </label>
+    <section id="pricing-inputs" aria-labelledby="pricing-inputs-title" hidden>
+      <h3 id="pricing-inputs-title">Pricing inputs</h3>
+      <div id="pricing-rows"></div>
+    </section>
+    <div class="row-actions">
+      <button class="btn primary big" id="btn-estimate" aria-describedby="estimate-hint" disabled>Estimate</button>
+      <span class="muted-note" id="estimate-hint"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================== RESULTS -->
+<section id="sec-results" hidden>
+  <div class="stale" id="stale-banner" hidden>
+    Inputs changed since this estimate. <button class="btn sm primary" id="btn-reestimate" aria-describedby="reestimate-hint">Re-estimate</button>
+    <span id="reestimate-hint"></span>
+  </div>
+  <div class="panel">
+    <h2><span class="secnum">3</span>Estimate <span class="hint" id="result-sub"></span></h2>
+    <div class="body">
+      <div id="r-headline"></div>
+      <nav class="resjump" id="r-jump" aria-label="Jump to a part of the results">
+        <span class="lab">Jump to:</span>
+        <a href="#result-table">Lines</a><span class="sep" aria-hidden="true">&middot;</span>
+        <a href="#p-worksheet">Worksheet</a><span class="sep" aria-hidden="true">&middot;</span>
+        <a href="#p-similar">Similar projects</a>
+      </nav>
+      <div id="r-warnings"></div>
+    </div>
+  </div>
+  <div class="panel flush" id="p-worksheet">
+    <h2>OPCC worksheet <span class="hint">Review and enter your unit prices</span></h2>
+    <div class="body">
+      <div id="ws-totals"></div>
+      <!-- the export's heading, and how picked prices are rounded -->
+      <div class="wsmeta" id="ws-meta">
+        <label>Project <input type="text" id="ws-project" class="cellinput"></label>
+        <label>Prepared by <input type="text" id="ws-prepared" class="cellinput" placeholder="Initials"></label>
+        <label>Project no. <input type="text" id="ws-projno" class="cellinput"></label>
+        <label title="Automatic unit prices keep one decimal by default (the nearest $0.10). Prices you enter are kept as typed.">Round prices
+          <select id="ws-round">
+            <option value="tenth">One decimal</option>
+            <option value="nearest">To the nearest round number</option>
+            <option value="off">Off (exact)</option>
+          </select></label>
+      </div>
+      <div class="hintline" id="ws-hint" role="note" hidden>
+        <span>Open a line to see earlier bids.</span>
+        <button type="button" class="btn ghost sm x" id="ws-hint-close" aria-label="Dismiss this hint" title="Dismiss">&#10005;</button>
+      </div>
+    </div>
+    <div class="tablewrap tall">
+      <table class="grid" id="result-table" role="table" aria-label="OPCC worksheet items">
+        <thead>
+          <tr>
+            <th style="width:4.5%">Item</th>
+            <th style="width:17%" class="desc">Description</th>
+            <th style="width:5.5%" class="num">Qty</th>
+            <th style="width:4%">Unit</th>
+            <th style="width:11.5%" id="th-model" title="The price from the earlier bids of the same item and the unit rates from the project's P50 and P70 models">Unit price comparison</th>
+            <th style="width:11%" class="num" title="Range of the earlier projects&rsquo; middle bids for the same item, at this bid&rsquo;s year and quantity">Same-item range</th>
+            <th style="width:9%">Model accuracy</th>
+            <th style="width:9.5%">Your $/unit</th>
+            <th style="width:12.5%" title="Use the selected model or choose a historical price for this item">Reference</th>
+            <th style="width:9%" class="num">Your amount</th>
+            <th style="width:6.5%">Note</th>
+          </tr>
+        </thead>
+        <tbody id="result-body"></tbody>
+        <tfoot id="result-foot"></tfoot>
+      </table>
+    </div>
+  </div>
+  <div class="panel" id="p-similar">
+    <h2>Similar past projects <span class="hint">For comparison only: no price uses them</span></h2>
+    <div class="body" id="r-similar"></div>
+  </div>
+  <details class="panel supporting-result">
+    <summary>Competition and bidder discount</summary>
+    <div class="body" id="r-competition"></div>
+  </details>
+</section>
+
+<details class="fold panel-fold local-only" id="bidtab-fold">
+  <summary>Add a historical bid tabulation (staged for the next data rebuild)</summary>
+  <div class="panel">
+    <div class="body">
+      <div class="notice info">
+        <span class="ic">i</span>
+        <div class="body-txt">
+          Parsed with the project's own <code class="inline">shared/parse_bidtabs.py</code>.
+          The file is staged in <code class="inline">web/.inbox/</code> for the next ETL
+          run &mdash; this tool never writes to <code class="inline">data/clean/</code>.
+          Company bid tabs are test-only and must not be staged here.
+        </div>
+      </div>
+      <div class="dropzone" id="bidtab-drop">
+        <div class="big">Drop a public bid tabulation (.xlsx / .pdf)</div>
+        <div class="small">One row per bidder per line item</div>
+      </div>
+      <input type="file" id="bidtab-input" hidden accept=".xlsx,.xlsm,.pdf">
+      <div id="bidtab-result" style="margin-top:11px"></div>
+    </div>
+  </div>
+</details>
+
+<section class="panel" id="sec-export" hidden>
+  <h2><span class="secnum">4</span>Export</h2>
+  <div class="body row-actions">
+    <button class="btn" id="btn-export-xlsx">Download the OPCC (Excel)</button>
+    <button class="btn" id="btn-export-pdf">Download the OPCC (PDF)</button>
+  </div>
+</section>
+
+</main>
+<footer class="foot" id="foot">
+  <button type="button" class="linkbtn" id="btn-about">About this tool</button>
+  <span class="dim">&middot; data, versions and the tools behind this page</span>
+</footer>
+</div>
+
+<div class="toast-host" id="toasts"></div>
+<div id="modal-host"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

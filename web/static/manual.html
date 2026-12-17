@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en" class="manual-root">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="How to prepare, review and export an OPCC with DFW Municipal OPCC.">
+<title>User Manual — DFW Municipal OPCC</title>
+<script src="manual.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="manual.css">
+</head>
+<body class="manual-page">
+<a class="manual-skip" href="#manual-content">Skip to the manual</a>
+<header class="manual-topbar">
+  <a class="manual-brand" href="/">DFW Municipal OPCC <span>/ User Manual</span></a>
+  <a class="manual-back" href="/">Back to estimator</a>
+</header>
+<main class="manual-layout">
+  <nav class="manual-toc" aria-label="User Manual contents">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#quick-start">Quick start</a></li>
+      <li><a href="#takeoff">Takeoff inputs</a></li>
+      <li><a href="#classification">Review the matches</a></li>
+      <li><a href="#project">Project details</a></li>
+      <li><a href="#p50-p70">P50 and P70</a></li>
+      <li><a href="#method">How prices are calculated</a></li>
+      <li><a href="#worksheet">Your OPCC worksheet</a></li>
+      <li><a href="#contingency">Construction Contingency</a></li>
+      <li><a href="#references">Reference evidence</a></li>
+      <li><a href="#accuracy">Historical accuracy</a></li>
+      <li><a href="#exports">Excel and PDF exports</a></li>
+      <li><a href="#data-privacy">Data, privacy and limitations</a></li>
+      <li><a href="#ai-mode">AI mode</a></li>
+    </ol>
+  </nav>
+  <article id="manual-content" class="manual-content">
+    <div class="manual-intro">
+      <p class="manual-eyebrow">City and county public works, Dallas–Fort Worth area</p>
+      <h1>User Manual</h1>
+      <p>Prepare a takeoff, review the public bids behind its prices, and build your opinion of probable construction cost (OPCC).</p>
+      <p class="manual-muted">Keep your estimate open in its original tab while you read this guide.</p>
+    </div>
+
+    <section id="quick-start">
+      <h2>1. Quick start</h2>
+      <ol class="manual-steps">
+        <li><strong>Read a takeoff.</strong> Paste rows from Excel, upload a schedule, or use the takeoff template. Each pay item needs a description, unit and quantity.</li>
+        <li><strong>Review the items in Takeoff.</strong> Check each description, unit and quantity, and see in how many earlier projects the same item was found. The pricing summary shows which items need your input.</li>
+        <li><strong>Set Project details.</strong> Choose the bid date and Construction Contingency, and review the expected bidders. At the bottom, complete <strong>Pricing inputs</strong> in takeoff order to enable the <strong>Estimate</strong> button immediately below.</li>
+        <li><strong>Press Estimate.</strong> P70 is selected by default when available. Choose P50 to fill eligible worksheet items with the expected low-bid unit prices.</li>
+        <li><strong>Finish your OPCC.</strong> Review the line prices, fill in items that need your judgment, then check Your OPCC in the worksheet before exporting to Excel or PDF.</li>
+      </ol>
+      <p>With <strong>Load an example</strong>, go to <strong>Pricing inputs</strong>. Review the 5% Mobilization default, then enter your price for Temporary Erosion Control (a lump sum) and Submersible Pump (no earlier bid of the same item). <strong>Estimate</strong> stays off until every <strong>Your price</strong> line has its total.</p>
+    </section>
+
+    <section id="takeoff">
+      <h2>2. Takeoff inputs</h2>
+      <p>The Excel template provides the basic columns. Fill in one pay item per row, then paste the rows with their headers or upload the file. Pasted text may use tabs, commas, pipes or aligned columns.</p>
+      <dl class="manual-definitions">
+        <dt>Item</dt><dd>The pay-item number. Use <strong>Renumber items</strong> if the displayed order should become the numbering order.</dd>
+        <dt>Description</dt><dd>The work or product, including material and size when relevant. More specific wording helps match the right earlier bids.</dd>
+        <dt>Unit and quantity</dt><dd>The measurement and amount of work, such as CY, SY, LF, EA or LS. Check what was read, especially from scanned documents.</dd>
+        <dt>Amount</dt><dd>Read only for an owner-set allowance, contingency or force account. Other uploaded prices do not become the model's estimate. Quantity is never treated as dollars.</dd>
+      </dl>
+      <p>Column order does not matter. Excel, CSV, PDF and Word schedules can be uploaded. Scanned PDF and image reading uses the local OCR tools when available; inspect the extracted lines before estimating.</p>
+      <p>Rows that are not treated as pay items are available under <strong>Rows not treated as pay items</strong>. Add missing pay items with <strong>Add row</strong>. A unit-priced item needs a quantity. Mobilization and contingency can use a percentage when the schedule leaves their quantity blank.</p>
+    </section>
+
+    <section id="classification">
+      <h2>3. Review the matches</h2>
+      <h3>The same item in earlier projects</h3>
+      <p>Each line is compared with the items of earlier public city bids. A bid counts only when it is for the same item: the same work and product, and the same size, material and type where both descriptions name them. The <strong>Earlier bids</strong> column shows in how many earlier projects the same item was found. A line without one gets no price from the model and needs yours. A bid for a similar but different item is never used in its place.</p>
+      <p>A wording that the tool has not read before is compared by DeepSeek, an outside language model that gets the description and unit of the line. This takes some seconds for a schedule; the page shows the progress, and <strong>Estimate</strong> waits until it is done. The result is kept, so the same line is ready at once the next time.</p>
+      <p>A clear description helps most. If a line finds no earlier bid, check that its unit is right and that it names the work, the product and the size.</p>
+      <h3>Labels</h3>
+      <p>If the work is outside the project scope, clear its <strong>Include</strong> checkbox.</p>
+      <dl class="manual-definitions">
+        <dt>Your price</dt><dd>The model does not price this line, so you do: a lump sum, a line without a unit, a line without an earlier bid of the same item, or an owner-set amount. Enter the line total in <strong>Pricing inputs</strong>: a vendor quote, the bid form's amount, or your own number. For two pumps at $1,500 each, enter $3,000. Your price is not used by the model; it is added to every total as entered.</dd>
+        <dt>Mobilization</dt><dd>Keep the default 5% or choose a whole percentage from 4% to 15%. The worksheet applies that percentage to the construction items before adding any mobilization or contingency. For example, $500,000 of other work gives a $25,000 mobilization amount at 5%.</dd>
+        <dt>Owner-set</dt><dd>Money set by the owner, such as an allowance, contingency or force account, with its amount entered. Taken at face value.</dd>
+        <dt>Check</dt><dd>The reader is unsure about something on this line. Review the stated reason against the schedule.</dd>
+        <dt>Read by Claude</dt><dd>Read from a PDF by Claude. Check the items and quantities against the document.</dd>
+      </dl>
+      <p>Warnings name the affected items and the action to take. Acknowledging a warning records your review; it does not repair an input or add a missing price.</p>
+    </section>
+
+    <section id="project">
+      <h2>4. Project details</h2>
+      <dl class="manual-definitions">
+        <dt>Owner</dt><dd>Optional. The earlier bids of the same owner are marked in the references, and its projects rank higher among the similar projects; the price does not change. Pick an owner or type one that is not listed.</dd>
+        <dt>Work type</dt><dd>Optional. The suggested number of bidders comes from earlier jobs of the same work type and size; with a work type that is not listed it comes from jobs of the same size. Jobs of the same work type rank higher among the similar projects. The price of a line does not change.</dd>
+        <dt>Bid date</dt><dd>Prices are adjusted to its year. Comparable bids must have been made before this date. The page starts from your local calendar date.</dd>
+        <dt>Expected bidders</dt><dd>The suggested count comes from earlier jobs after the takeoff is read. Edit it when you have better information. The bidder count affects the typical gap between the median bidder and the low bid.</dd>
+        <dt>Pricing inputs</dt><dd>Find this list immediately above <strong>Estimate</strong>. Review the Mobilization percentage, then enter the line total of every <strong>Your price</strong> line: lump sums, lines without a unit or an earlier bid, and owner-set amounts (use the bid form's amount). <strong>Estimate</strong> stays off until all of them are filled. If a line is not part of the job, clear its <strong>Include</strong> checkbox.</dd>
+      </dl>
+      <p>The estimate targets the lowest of the expected bids. More bidders generally produce a lower expected low bid relative to the median bidder. The competition adjustment applies to the bid total; owner-set money is added afterward.</p>
+      <p>There is no input for your earlier OPCC or an engineer's estimate. Engineer estimates are a yardstick for evaluation, never an input to pricing.</p>
+    </section>
+
+    <span id="p50-p80" aria-hidden="true"></span>
+    <section id="p50-p70">
+      <h2>5. P50 and P70</h2>
+      <div class="manual-pair">
+        <div class="manual-callout"><h3>P50: expected low bid</h3><p>The middle estimate of the lowest bid. In the idealized picture, the low bid is equally likely to fall above or below it. Use it as a central estimate.</p></div>
+        <div class="manual-callout"><h3>P70: trial recommended OPCC</h3><p>A higher figure with a nominal 70% target: the low bid at or below the estimate on 7 out of 10 jobs. This local trial has not been independently validated at that hit rate.</p></div>
+      </div>
+      <p>P70 does not mean “P50 plus 70%.” Its margin comes from the 30th percentile of earlier public forward-scored ratios of P50 to the actual low bid. It is the same for every job: it does not currently widen for an unusual job or narrow for a well-referenced one. The margins of P70 and P80 were measured with the earlier pricing method and have been kept; section 10 shows how often they held with the present one.</p>
+      <figure class="manual-figure">
+        <div id="p50p70-charts" class="manual-charts"></div>
+        <figcaption>An illustration of the idea, not this project's data or a fitted prediction curve.</figcaption>
+      </figure>
+      <p>In the left picture, the entire area represents possible low bids: 50% lies below P50, another 20% between P50 and P70, and 30% above P70. The right picture shows the same shares as a running total.</p>
+      <p>In Step 3, select <strong>P50</strong> or <strong>P70</strong> to set the default worksheet unit prices. The worksheet shows <strong>Your OPCC</strong>, including rounding, your price edits and Construction Contingency.</p>
+      <p>The 50% and 80% historical ranges describe two-sided intervals. Each budget percentile gives a single upper threshold.</p>
+      <p class="manual-callout">The 70% target is not an independently verified P70 success rate or a guarantee for one project. P70 can still fall short. Missing scope and lines that the model does not price require separate attention; add their prices before treating an OPCC as complete.</p>
+    </section>
+
+    <section id="method">
+      <h2>6. How prices are calculated</h2>
+      <ol>
+        <li>Find the earlier city projects, bid before your bid date, that have the same item. All of them are used; there is no limit and no choice among them.</li>
+        <li>Take the middle of the bidders' unit prices in each project. Bring it to your bid year with the price index and to your quantity with the quantity adjustment. When a project has several lines of the same item, the middle of their adjusted prices counts once.</li>
+        <li>Every line has a quantity adjustment of its own. It is read from these same projects: how much less, or more, a unit cost where the quantity was larger. With one project, or with projects of nearly the same size, twice the quantity counts as about 7% less per unit. The sentence above the table of earlier bids gives the figure for the line.</li>
+        <li>The unit price is half and half: the middle price of all these projects, and the middle price of those from the last 12 months (or 24, or 36, when there is none).</li>
+        <li>Add the line amounts and apply the historical competition discount for the expected bidder count. Add the amounts entered for other lines at face value to obtain P50.</li>
+        <li>P70 and P80 divide the model's part by a percentile of the ratio of P50 to the actual low bid in earlier public results.</li>
+      </ol>
+      <div class="manual-formulas" aria-label="Simplified pricing formulas">
+        <p>Unit price = √(middle price of all projects × middle price of the newest projects)</p>
+        <p>P50 = sum of unit price × quantity × competition discount + entered amounts</p>
+      </div>
+      <p>Prices of similar but different items and the totals of similar projects play no part in a price.</p>
+      <p>The formulas summarize the process; the project's source documents describe the individual rules.</p>
+      <p><strong>Owner-set money is not competition-discounted.</strong> It is added after that step. The headline P70 is a calibrated total; it is not an instruction to increase every fixed allowance. In your worksheet, owner-set line amounts remain at face value and do not receive the model multiplier.</p>
+      <p>Lines that the model does not price remain outside model P50 and P70. Your prices for them are added at face value to the complete totals. The model uses public bids only; your worksheet prices never train or tune it.</p>
+    </section>
+
+    <section id="worksheet">
+      <h2>7. Your OPCC worksheet</h2>
+      <p>On a phone or tablet, each pay item has its own card. Edit <strong>Your $/unit</strong> beside <strong>Your amount</strong>. Tap the description to see the bids behind the price.</p>
+      <p>New worksheets start with <strong>Recommended OPCC (P70)</strong> when available. If only P50 is available, the worksheet starts there. Switching between P50 and P70 recalculates the automatic unit prices. The worksheet keeps your typed prices, historical references you chose for individual items and fixed owner-set amounts.</p>
+      <dl class="manual-definitions">
+        <dt>Same item</dt><dd>The unit price from all earlier projects with the same item, at your bid year and quantity, before the competition adjustment. It is what a typical bidder would ask; the P50 price is this price times the competition discount. Choose it, or one of the listed projects, under <strong>Reference</strong>.</dd>
+        <dt>P50 and P70 model unit prices</dt><dd>The P50 unit price comes from the model. The P70 unit price applies the project's P70 multiplier to that P50 price. Both use the pay item's unit. The percentiles describe the project's low bid.</dd>
+        <dt>Your $/unit</dt><dd>The unit price used to calculate the line amount. Keep the selected model price, enter your own, or pick a historical price from <strong>Reference</strong>. To return this item to automatic pricing, choose the current model in the same list.</dd>
+        <dt>Rounding</dt><dd>New worksheets use <strong>One decimal</strong>: automatic prices are rounded to the nearest $0.10 (a price under $1 keeps its cents), never up to a round number. For example, a $33.47/CY model price becomes $33.5/CY in Your $/unit; a price held under a cap is rounded down instead. Reference prices keep their original values, and prices you type stay as entered. Choose another rounding option to recalculate automatic prices.</dd>
+        <dt>Your price</dt><dd>The lines you priced in <strong>Pricing inputs</strong> carry your totals. You can also type your own unit price on any other line. Your price always comes first: <strong>Your OPCC</strong> uses it, and the P50 and P70 shown beside it are the model's figures for the other lines plus your prices (the model's own figures are named below them). The model itself never uses your prices. Mobilization follows your chosen percentage as other worksheet prices change.</dd>
+        <dt>Missing prices</dt><dd><strong>Your OPCC (priced lines only)</strong> means some lines are still blank. Enter their prices before exporting a finished estimate.</dd>
+        <dt>Your OPCC</dt><dd>The worksheet total carried into the export. It includes your priced lines, the schedule’s contingency amounts and any additional Construction Contingency.</dd>
+      </dl>
+      <p>Re-estimating refreshes automatic prices from the selected model. Notes and individual price choices stay with their items.</p>
+      <p>Fill in Project, Prepared by and Project no. for the exported OPCC. Your worksheet edits affect only your OPCC and its exports, never the model's reference tables.</p>
+    </section>
+
+    <section id="contingency">
+      <h2>8. Construction Contingency</h2>
+      <p>Construction Contingency covers what the estimate cannot see yet: scope that may change, unknown site conditions and omitted items. It is separate from P70's margin for pricing uncertainty.</p>
+      <p>Choose Construction Contingency under <strong>Project details</strong> before pressing <strong>Estimate</strong>. The default is 10%. The worksheet applies the selected percentage to its subtotal. Its project total includes that amount and any schedule contingency. Changing the percentage updates <strong>Your OPCC</strong> in the worksheet.</p>
+      <p>If the schedule already carries a contingency allowance, additional contingency starts at 0% to avoid counting it twice. Add more only for risks that allowance does not cover.</p>
+      <p>P70 plus a contingency can be useful while design scope is changing. For a final design, adding more for the same pricing uncertainty can raise the total without covering a new risk. Review what each allowance is intended to cover.</p>
+      <p>The historical accuracy tables show how often earlier low bids exceeded budgets set at different percentages above model P50. Choose your contingency based on this project’s scope and site conditions. <a href="#accuracy">View historical accuracy.</a></p>
+    </section>
+
+    <section id="references">
+      <h2>9. Reference evidence</h2>
+      <p>Open a worksheet line to see the <strong>Earlier bids of the same item</strong>. These are the projects behind the price, and the only ones. The sentence above the table shows how the price comes from them.</p>
+      <p>The first five are shown; <strong>Show all</strong> lists the rest. The order is by wording first (how many words the two descriptions share, in four steps), then by date (in steps of 12 months), then by how close the quantities are. The order is for reading only: every listed project counts the same.</p>
+      <p>The last price in each row, <strong>Median at this bid’s year and quantity</strong>, is the one that counts. The other prices are as they were bid. <strong>Same-item range</strong> in the worksheet is the lowest and the highest of these adjusted prices.</p>
+      <p>Look for a row that does not belong: work with an extra part, a different thickness or another way of installing can have the same name. If the price rests on it, choose another reference or enter your own price.</p>
+      <h3>Reading the table</h3>
+      <p>Open the project name for the complete bid tab or the bid count for individual quotes.</p>
+      <dl class="manual-definitions">
+        <dt>Project low bid (total)</dt><dd>The lowest recorded bid for the entire historical project, in dollars.</dd>
+        <dt>Average and median bid $/unit</dt><dd>The arithmetic mean and middle value of the matching unit quotes at the time of bidding.</dd>
+        <dt>Project low bidder’s $/unit</dt><dd>The matching unit rate from the contractor with the lowest project total. When several of that contractor's items match, the table gives their median unit rate.</dd>
+        <dt>Lowest–highest $/unit</dt><dd>The smallest and largest matching unit quotes within that one historical project. The bidder offering the smallest unit price can differ from the bidder offering the lowest project total.</dd>
+        <dt>Matched quantity</dt><dd>The quantity of the matched historical work in the displayed unit. If the group includes several quantities, the table shows their median.</dd>
+      </dl>
+      <p>Review size differences before choosing a price.</p>
+      <p>For horizontal directional drilling (HDD), check which pipe the earlier bidder installed. A utility carrier pipe, a steel casing and a communications duct can all be bid by the linear foot. If the product differs, use a comparable bid or enter an engineer-reviewed price.</p>
+      <p><strong>Model accuracy</strong> comes from earlier results. It shows how close prices from that many earlier projects came to the middle bid. It is not a confidence score for a price that you choose under <strong>Reference</strong>.</p>
+      <h3>Similar past projects</h3>
+      <p>Below the worksheet the page shows up to four earlier city projects that are like this one. They are for comparison only: they are looked for after the prices are worked out, and no price uses them.</p>
+      <p>A project is listed only when it has at least half of your schedule’s items: with ten items, five of them. Lump sums and allowances are not counted; an item without an earlier bid is. So there are often fewer than four, and often none. The order goes by the shared items and the money in them, by size, by the same owner, by the same work type and by how recent the bid is.</p>
+      <dl class="manual-definitions">
+        <dt>Low bid and middle bid</dt><dd>The lowest and the middle bidder’s total for the whole project, as bid. They are not adjusted to your bid year.</dd>
+        <dt>Size</dt><dd>How many times as large as this project it is: its unit-priced lines at the middle bid, against your lines that have a price.</dd>
+        <dt>Same items</dt><dd>How many of your items it has too, and how much of the money in your lines with a price is in them.</dd>
+      </dl>
+      <p>Open a project to see its whole bid. The lines that it shares with your schedule are marked.</p>
+      <p><strong>Competition</strong> reports the bidder count and historical low-to-median discount used for the estimate. More bidders than any past job in the table is flagged.</p>
+    </section>
+
+    <section id="accuracy">
+      <h2>10. Historical accuracy</h2>
+      <p>To measure project accuracy, add the estimated amounts for the pay items the model prices: lump sums and the other lines the model leaves to you are left out of both sides. Compare that subtotal with the same items on the original low bidder’s bid tab. The worksheet still includes the full schedule.</p>
+      <p><strong>The back-test.</strong> 230 public city jobs bid from January 2024 to November 2026 were priced again, each from bids before its own date and with its real number of bidders. The estimate met or exceeded the actual low bid on 126 jobs at P50 (54.8%), 173 at P70 (75.2%) and 200 at P80 (87.0%). P80’s target is 80%. The margins of P70 and P80 at each date came from the earlier pricing method.</p>
+      <p>The figures below are from this back-test. They leave lump sums out.</p>
+      <div id="manual-accuracy" aria-live="polite" aria-busy="true">
+        <p class="manual-muted">Loading the current historical results from this estimator.</p>
+      </div>
+      <noscript><p>Historical results require JavaScript. The rest of this manual can be read without it.</p></noscript>
+      <dl class="manual-definitions">
+        <dt>P50 median error</dt><dd>The typical absolute error in the expected low bid across the scored jobs.</dd>
+        <dt>P80 baseline under rate</dt><dd>The share of jobs where P80 was below the actual low bid. The target is no more than 20%.</dd>
+        <dt>P80 baseline median overshoot</dt><dd>Among jobs where P80 was at or above the low bid, the typical percentage by which it was above.</dd>
+      </dl>
+    </section>
+
+    <section id="exports">
+      <h2>11. Excel and PDF exports</h2>
+      <p><strong>Download the OPCC (Excel)</strong> produces your OPCC with item numbers, descriptions, units, quantities, unit costs and amounts, followed by Sub-Total, Construction Contingency and Project Total. The workbook also includes model comparisons and the public projects behind the prices. For each line it lists the first five earlier projects with their dates, bidder medians and price adjustments. P80 remains labeled as the original model baseline.</p>
+      <p><strong>Download the OPCC (PDF)</strong> produces the same OPCC as it prints. Both use US Letter. Review the project details, missing-price warnings and totals before sharing either file.</p>
+      <p>Workbook formulas also carry saved values so a preview can show the totals without recalculating.</p>
+    </section>
+
+    <section id="data-privacy">
+      <h2>12. Data, privacy and limitations</h2>
+      <p>The model is built from public bid tabulations. Engineer estimates are used only for comparison; company or client bid files and your worksheet prices do not feed the model.</p>
+      <p>The description and unit of each line go to DeepSeek, an outside service, as soon as the takeoff is read; it compares them with earlier bids. Quantities, prices, project names and files are not sent. <strong>On your own computer:</strong> takeoff reading and pricing run on your machine. <strong>Online version:</strong> uploaded files are processed on the server and are not stored; the answers of DeepSeek are kept there, so that the same line is not sent twice. Do not upload confidential documents.</p>
+      <p>Current data dates, OCR availability and software versions are available under <strong>About this tool</strong> in the estimator.</p>
+      <p>The tool focuses first on city drainage, creek-erosion and streambank work in the Dallas–Fort Worth area. TxDOT jobs are outside it. Sparse history, specialty equipment, unusual scope and site-dependent lump sums need additional review.</p>
+      <p>When no line has an earlier bid, there is no P50 or P70. Obtain separate prices rather than treating a partial total as a complete estimate.</p>
+      <p>The low bid is the lowest recorded bidder total used by the method. It is not necessarily the final award, and it does not measure later construction changes. Review the schedule and evidence before relying on any total.</p>
+    </section>
+
+    <section id="ai-mode">
+      <h2>13. AI mode</h2>
+      <p><strong>AI mode is not available yet.</strong> Its intended purpose is to read engineering drawings and documents into a draft takeoff for an estimator to check. The current placeholder and disabled <strong>Read by AI</strong> button do not provide that feature.</p>
+      <p>For now, supply a takeoff schedule through Paste text or Upload file and review the items that were read.</p>
+    </section>
+    <footer class="manual-footer"><a href="#manual-content">Back to top</a><a href="/">Back to estimator</a></footer>
+  </article>
+</main>
+</body>
+</html>

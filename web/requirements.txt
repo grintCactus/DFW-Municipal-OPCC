@@ -1,0 +1,14 @@
+# The UI runs on the project's own venv (../requirements.txt) and needs no web
+# framework: the server is the Python standard library (http.server).
+# Versions are the ones verified on the Mac, 2026-11-20.
+pandas>=2.0             # 2.3.3   -- history search tables
+numpy>=1.26             # 2.4.2
+openpyxl>=3.1           # 3.1.5   -- .xlsx takeoffs and the XLSX export
+pdfplumber>=0.11        # 0.11.9  -- PDF takeoffs (text layer + word coordinates)
+# Optional:
+# python-docx>=1.0      # .docx takeoffs; without it a .docx upload is refused
+#                       # with a message (save as .xlsx / .csv, or paste)
+# anthropic>=2.12       # 2.12.0  -- only for the optional "Read a PDF with Claude"
+#                       # (API backend). Without it the Claude reader uses the
+#                       # claude CLI if present, else it is off; nothing else
+#                       # needs it. See web/README.md, "Setting up Claude reading".

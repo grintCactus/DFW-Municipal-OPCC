@@ -1,0 +1,56 @@
+# DFW Municipal OPCC on the server, beside version 1. setup.sh runs this file.
+#
+#   docker compose logs -f      the log of the page
+#   docker compose restart      after a new key or a new access code in ../secrets
+#
+# One container. It joins the network of version 1 (opcc_default), where version 1's Caddy hands it what comes in for its address;
+# no port of it is open to the internet. The service must never be called "app": that is version 1's name on this network, and
+# Caddy would send version 1's visitors to both.
+name: dfw-opcc
+
+services:
+  dfw-opcc:
+    build:
+      context: ../package
+    image: dfw-opcc:local
+    container_name: dfw-opcc
+    init: true
+    restart: unless-stopped
+    # the owner of ../secrets and ../state on the server (setup.sh writes it into .env): nobody else can read the two secrets
+    user: ${APP_USER:?run setup.sh}
+    environment:
+      BIDEST_PUBLIC: "1"
+      PORT: "7860"
+      # one proxy in front (Caddy): the visitor's address is the last entry of X-Forwarded-For
+      BIDEST_TRUSTED_PROXIES: "1"
+      # an uploaded file is copied into memory only (the tmpfs below) and deleted after the request
+      BIDEST_TMPDIR: /tmp
+      HOME: /tmp
+      DEMO_ACCESS_CODE_FILE: /run/secrets/access_code
+      DEEPSEEK_API_KEY_FILE: /run/secrets/deepseek_api_key
+    volumes:
+      - ../secrets:/run/secrets:ro
+      # the answers of DeepSeek: the one thing that the page writes
+      - ../state:/app/web/.local
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # the server has 12 GB, and version 1 may take 6
+    mem_limit: 3g
+    pids_limit: 512
+    networks:
+      - version_1
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  version_1:
+    external: true
+    name: opcc_default

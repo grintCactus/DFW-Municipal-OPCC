@@ -1,0 +1,31 @@
+# The project's Python packages, pinned to the versions it was verified with
+# (Python 3.12, macOS and Linux).
+#     python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt
+# A python.org build of Python on macOS ships no CA bundle; if pip cannot verify
+# certificates there:  PIP_CERT=/etc/ssl/cert.pem .venv/bin/python -m pip install --use-deprecated=legacy-certs -r requirements.txt
+# Not pip packages: pdftotext (poppler) and Tesseract, needed by the data pipeline and
+# by OCR of scanned uploads -- macOS: brew install poppler tesseract;
+# Debian/Ubuntu: apt-get install poppler-utils tesseract-ocr.
+# Browser tests need requirements-dev.txt as well.
+pandas==2.3.3
+numpy==2.4.2
+openpyxl==3.1.5
+pdfplumber==0.11.9
+pdfminer.six==20251230
+pypdfium2==5.6.0
+PyMuPDF==1.27.1
+fpdf2==2.8.9          # the PDF export of the web app
+scipy==1.18.0
+scikit-learn==1.9.0
+pyarrow==23.0.1
+python-dateutil==2.9.0.post0
+pytz==2026.1.post1
+tzdata==2025.3
+# OCR engines for shared/ocr_engines.py (data_intake/ocr_scans.py keeps the best reading per scan):
+# Apple Vision (macOS only, replaces the Windows-only shared/_win_ocr.ps1 bridge) and RapidOCR.
+pyobjc-framework-Vision; sys_platform == "darwin"
+pyobjc-framework-Quartz; sys_platform == "darwin"
+rapidocr-onnxruntime==1.4.4
+# The semantic same-item tier's text model runs on onnxruntime (shared/semantic_embed.py;
+# the model itself: deploy/tools/fetch_model.py).
+onnxruntime==1.32.0
