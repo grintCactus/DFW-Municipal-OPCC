@@ -20,9 +20,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
-import ssl
 import sys
-import urllib.request
+
+import fetch_data
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(TOOLS))
@@ -72,21 +72,13 @@ def problems(root=REPO):
 def fetch(root=REPO):
     d = model_dir(root)
     os.makedirs(d, exist_ok=True)
-    ctx = ssl.create_default_context()
     for f, (path, size, digest) in sorted(FILES.items()):
         dst = os.path.join(d, f)
         if os.path.exists(dst) and sha256(dst) == digest:
             print("%-16s present" % f)
             continue
-        url = "https://huggingface.co/%s/resolve/%s/%s" % (HUB_REPO, REVISION, path)
-        req = urllib.request.Request(url, headers={"User-Agent": "opcc-estimator-fetch-model/1.0"})
         part = dst + ".part"
-        with urllib.request.urlopen(req, timeout=300, context=ctx) as r, open(part, "wb") as fh:
-            while True:
-                b = r.read(1 << 20)
-                if not b:
-                    break
-                fh.write(b)
+        fetch_data.download("https://huggingface.co/%s/resolve/%s/%s" % (HUB_REPO, REVISION, path), part)
         got = sha256(part)
         if os.path.getsize(part) != size or got != digest:
             os.remove(part)

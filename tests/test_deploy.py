@@ -1,9 +1,11 @@
 """What goes to the server and into the data file of a release (deploy/): public rows only, and version 1 is left alone. Made-up
 tables; nothing is built or sent."""
 
+import contextlib
 import csv
 import gzip
 import hashlib
+import io
 import json
 import os
 import re
@@ -21,6 +23,7 @@ import build_data  # noqa: E402
 import build_package  # noqa: E402
 import check_package  # noqa: E402
 import fetch_data  # noqa: E402
+import fetch_model  # noqa: E402
 import numpy as np  # noqa: E402
 import semantic_embed  # noqa: E402
 from same_item_matching.support import library  # noqa: E402
@@ -177,6 +180,15 @@ class DataFile(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "not the one"):
             fetch_data.unpack(self.file, {"sha256": "0" * 64}, self.root)
         self.assertFalse(os.path.exists(self.table))
+
+    def test_the_text_model_comes_the_same_way_and_another_file_is_not_kept(self):
+        def download(address, out):
+            self.assertTrue(address.startswith("https://huggingface.co/"))
+            with open(out, "w", encoding="utf-8") as f:
+                f.write("another file")
+        with mock.patch.object(fetch_data, "download", download), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(fetch_model.fetch(self.root), 1)
+        self.assertEqual(os.listdir(fetch_model.model_dir(self.root)), [])
 
     def test_what_is_there_stays_unless_told_otherwise(self):
         os.makedirs(os.path.dirname(self.table))
