@@ -14,6 +14,9 @@ the bidders or more and is neither a lump sum nor an allowance. A project counts
 awarded the job, and three lines or more with a price here, all of them priced by the awarded bidder too. Both sides are summed over
 the same lines.
 
+The competition discount and the steps to P70 and P80 are today's (web/fixed_numbers.py), for the older projects too. So the figures
+judge the matching, the references and the line prices, not a new discount or new steps.
+
 The locked test set is there to confirm a decision that was made and written down before, not to compare variants. WHY says which one;
 each run on it is noted in data/test_holdout/access_log.csv. It is not scored while a line of it has not been compared.
 """

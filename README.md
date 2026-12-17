@@ -85,6 +85,7 @@ each new wording is read once: what kind of work it is, its attributes, what it 
 - Another 797 unit-priced lines of these projects had no earlier bid of the same item and got no price.
 - About one reference in six is wrong, most often because the item has a part more or less than the line. All references are listed: look at them where a price matters.
 - The figure beside each line on the page is still the one of the language model in use until December 16, 2026: 41%, 33%, 32%, 25% and 22%. DeepSeek finds more references, so fewer lines stand on one or two projects, and those that do are the harder ones.
+- The competition discount and the margins to P70 and P80 are today's numbers of the program, worked out on bids up to November 2026, these projects among them. Worked out anew for each bid date they come out nearly the same: a line 1.482 times off instead of 1.483, the low bid above P80 on 13.4% of the projects instead of 12.9%.
 - City data is thin. Many items have few earlier bids, and scanned tabulations lose lines.
 
 ## Running it
