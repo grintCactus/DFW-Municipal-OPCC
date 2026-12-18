@@ -13,7 +13,6 @@ import os
 
 from . import uniform_writing
 from ..candidate_search import make_label
-from .ignore_rule import ignored
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 FOLDER = os.path.join(ROOT, "data", "clean")
@@ -41,8 +40,6 @@ class Library:
             for line in f:
                 r = json.loads(line)
                 a, b, unit = r["a"], r["b"], r["unit"]
-                if ignored(self.text(a), unit) or ignored(self.text(b), unit):
-                    continue
                 self.graph.setdefault((a, unit), set()).add(b)
                 self.graph.setdefault((b, unit), set()).add(a)
         uniform_writing.use_counts(path=os.path.join(folder, WORD_COUNTS))

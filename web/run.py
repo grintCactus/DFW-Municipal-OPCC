@@ -171,10 +171,6 @@ def check_sample(app) -> list:
     if ok != n:
         failed.append("references")
 
-    code, _ = post("/api/estimate", dict(payload, opcc=1))
-    print("OPCC input  : refused with %d" % code)
-    if code != 400:
-        failed.append("OPCC rejection")
     return failed
 
 

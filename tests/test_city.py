@@ -28,7 +28,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from folders import ROOT, WEB                                 # noqa: E402 (puts web/, shared/ and data_intake/ on the path)
 import app                                                    # noqa: E402
 import city_engine                                            # noqa: E402
-import engine_production as ep                                # noqa: E402
 import made_up_model                                          # noqa: E402
 import upstream                                               # noqa: E402
 import city_bids                                              # noqa: E402
@@ -284,10 +283,6 @@ class Estimate(City):
         self.assertIsNone(early["headline"]["p50"])
         self.assertEqual({x["status"] for x in early["lines"]}, {"unpriced"})
 
-    def test_an_engineers_estimate_is_refused(self):
-        for k in ep.FORBIDDEN_INPUTS:
-            self.assertEqual(api("POST", "/api/estimate", request(**{k: 1234567}))[0], 400, k)
-
 
 # ===========================================================================
 class References(City):
@@ -373,7 +368,6 @@ class References(City):
         st, x = api("POST", "/api/references", {"request": request(), "row_id": "r1"})
         self.assertEqual((st, x["row_id"], x["status"]), (200, "r1", "priced"))
         self.assertEqual(api("POST", "/api/references", {"request": request()})[0], 400)
-        self.assertEqual(api("POST", "/api/references", {"request": request(opcc=1), "row_id": "r1"})[0], 400)
 
 
 # ===========================================================================

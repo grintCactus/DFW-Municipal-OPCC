@@ -1,6 +1,7 @@
 """What the six steps of Same-Item Matching need.
 
-  ignore_rule          allowances and lump sums are not matched; a person prices them
+  ignore_rule          what kind of line a line is: allowances and lump sums are not matched (a person prices them), and
+                       which allowance is a contingency; the page follows the server's marks from it
   uniform_writing      one way of writing sizes, numbers and run-together words
   uniform_spelling     the same with TxDOT's abbreviations written out; the words that the steps compare
   library              what is read once about every public wording (text, label, attributes) and the ties between wordings

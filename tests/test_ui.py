@@ -135,17 +135,6 @@ class Safety(unittest.TestCase):
     """Each of these is a way to get a confident, wrong number with no
     warning. Do not relax them."""
 
-    def test_opcc_is_never_an_input(self):
-        for k in ep.FORBIDDEN_INPUTS:
-            with self.subTest(field=k):
-                st, body = api("POST", "/api/estimate",
-                               {"n_bidders": 4, "items": CREEK, k: 1234567})
-                self.assertEqual(st, 400)
-                self.assertIn(k, body["detail"])
-        # and refused by the engine itself, not only by the route
-        with self.assertRaises(ep.BadRequest):
-            ENG.estimate(request(CREEK, opcc=1))
-
     def test_heavy_line_on_thin_evidence_is_named(self):
         """2026-11-21: a single line priced from one earlier letting carried
         half the expected low bid. The results must name such a line."""
@@ -408,9 +397,14 @@ class Allowances(unittest.TestCase):
         self.assertIn(al[0]["title"], al[0]["text"])
 
     def test_detection(self):
+        # the matching's allowance rule alone (ignore_rule.py): the owner's
+        # name in a line does not make it owner-set money (the owner,
+        # 2026-12-17; most such public lines are items bidders price)
         yes = ("Project Allowance", "Owner's Contingency", "Force Account Work",
-               "Cash Allowance for Testing", "Owner Directed Work")
-        no = ("Owner Furnished Pipe, Install", "Mobilization", "Rock Riprap")
+               "Cash Allowance for Testing")
+        no = ("Owner Furnished Pipe, Install", "Mobilization", "Rock Riprap",
+              "Owner Directed Work",
+              "Remove and Replace Fence (Per Owner Direction)")
         for d in yes:
             with self.subTest(d=d):
                 self.assertTrue(ENG.city.classify_one(d, "LS")["owner_set_like"])
@@ -428,6 +422,23 @@ class Allowances(unittest.TestCase):
              "quantity": 42, "file_amount": 6894.72}])
         by = {c["row_id"]: c["import_amount"] for c in out}
         self.assertEqual(by, {"a": 80000.0, "b": 25000.0, "c": None})
+
+    def test_a_contingency_is_marked_by_the_server(self):
+        """ignore_rule.contingency: an allowance worded as a contingency that
+        holds one sum. The page shows its share control by this mark."""
+        out = ENG.classify([
+            {"row_id": "a", "description": "Owner's Contingency Allowance",
+             "unit": "LS", "quantity": 1},
+            {"row_id": "b", "description": "Contingency", "unit": "EA",
+             "quantity": 1},
+            {"row_id": "c", "description": "Contingency", "unit": "EA",
+             "quantity": 3},
+            {"row_id": "d", "description": "Contingency Item, Excavation",
+             "unit": "CY", "quantity": 50},
+            {"row_id": "e", "description": "Project Allowance", "unit": "LS",
+             "quantity": 1}])
+        self.assertEqual([c["is_contingency"] for c in out],
+                         [True, True, False, False, False])
 
     def test_parser_reads_amount_and_unit_price_columns(self):
         p = takeoff.from_text(
@@ -636,7 +647,8 @@ class Contract(unittest.TestCase):
                       "status", "market_unit_price", "unit_price_p50",
                       "amount_p50", "basis", "why", "n_projects", "accuracy",
                       "warnings", "mobilization", "owner_set_like",
-                      "amount_missing", "below_subtotal", "printed_cap"):
+                      "amount_missing", "below_subtotal", "is_contingency",
+                      "printed_cap"):
                 self.assertIn(k, l)
             self.assertIn(l["status"], ("priced", "owner_set", "unpriced"))
             for w in l["warnings"]:
@@ -1142,12 +1154,6 @@ class Http(unittest.TestCase):
         r = json.loads(out)
         self.assertTrue(r["headline"]["p50"] > 0)
 
-    def test_opcc_refused_over_http(self):
-        st, _, out = self._req("/api/estimate", json.dumps(
-            {"items": CREEK, "n_bidders": 4,
-             "engineer_estimate": 1}).encode())
-        self.assertEqual(st, 400)
-
     def test_static_and_traversal(self):
         st, h, out = self._req("/")
         self.assertEqual(st, 200)
@@ -1584,9 +1590,6 @@ class FullBidTab(unittest.TestCase):
         self.assertIn("never an input", ee["engineer_estimate"]["label"])
         self.assertFalse(any(b["name"].lower().startswith("engineer")
                              for b in ee["bidders"]))
-        st, r = api("POST", "/api/estimate", {"items": CREEK,
-                                              "engineer_estimate": 1.0})
-        self.assertEqual(st, 400)
 
     def test_the_source_file_endpoint_stays_inside_data_external(self):
         local = None

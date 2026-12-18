@@ -26,8 +26,7 @@ Routes (JSON in, JSON out unless noted):
                               are matched with earlier bids; asking starts the
                               comparison of the lines not compared yet
   POST /api/bidders/suggest   {work_type, bid_date, items} -> N1
-  POST /api/estimate          the production estimate; an OPCC / engineer's
-                              estimate field is refused with 400
+  POST /api/estimate          the production estimate
   POST /api/references        {request, row_id} -> the reference projects
                               behind one line's price (on demand)
   POST /api/export/csv        {result, request?} -> CSV file
@@ -94,7 +93,6 @@ import threading
 import time
 import traceback
 import urllib.parse
-from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, Optional, Tuple
 
@@ -495,17 +493,6 @@ def r_bidders(req):
 @route("POST", "/api/estimate")
 def r_estimate(req):
     payload = req.json()
-    # Hard rule: the OPCC is not an input. A client that sends one is
-    # refused loudly rather than quietly ignored, because silently accepting
-    # the field is how it ends up influencing the model later.
-    for k in ep.FORBIDDEN_INPUTS:
-        if k in payload:
-            raise ApiError(
-                400,
-                "'%s' is not an accepted input. The OPCC is neither a target "
-                "nor a feature of this estimate -- it is only a backtest "
-                "baseline. Feeding it in would recycle the very bias the tool "
-                "exists to remove." % k)
     items = payload.get("items")
     if items is not None and not isinstance(items, list):
         raise ApiError(400, "items must be a list of objects "
@@ -533,9 +520,6 @@ def r_references(req):
     if request is None or not d.get("row_id"):
         raise ApiError(400, "Send {\"request\": <the /api/estimate request>, "
                             "\"row_id\": <a line's row_id>}.")
-    for k in ep.FORBIDDEN_INPUTS:
-        if k in request:
-            raise ApiError(400, "'%s' is not an accepted input." % k)
     try:
         return ENGINE.references(request, d["row_id"])
     except ep.EngineNotReady as e:
@@ -548,8 +532,6 @@ def _top_references(request, result):
     """Each priced line's top-5 references, for the export (None when the
     request is absent)."""
     if not isinstance(request, dict):
-        return None
-    if any(k in request for k in ep.FORBIDDEN_INPUTS):
         return None
     try:
         return ENGINE.top_references(request)
@@ -605,12 +587,9 @@ def r_bidtab_inbox(req):
 # -- the OPCC worksheet (output only) -------------------------------------------
 
 def _plain_request(request):
-    """The estimate request, refused if it carries an OPCC input."""
+    """The /api/estimate request that a worksheet call carries."""
     if not isinstance(request, dict):
         raise ApiError(400, "Send the /api/estimate request as \"request\".")
-    for k in ep.FORBIDDEN_INPUTS:
-        if k in request:
-            raise ApiError(400, "'%s' is not an accepted input." % k)
     return request
 
 

@@ -11,7 +11,6 @@ estimate_low_bid.estimate() calls this and passes the discount and the price ind
 import city_line_price
 from fixed_numbers import CALIBRATION
 
-KEY = "same_item"                     # the trace's price_key of a line priced here
 NO_PRICE = {"allowance": "an allowance: the amount is the owner's",
             "lump sum": "a lump sum: a person prices it",
             "none": "no earlier city bid of the same item",
@@ -54,7 +53,7 @@ def words(p, unit, missing_years):
 
 def _row(it, quantity, **more):
     return dict({"item": it.get("item_no") or it.get("description") or "", "unit": it.get("unit") or "", "quantity": quantity,
-                 "price": None, "price_key": None, "usable": "no", "n_projects": 0, "allowance_like": False, "why": []}, **more)
+                 "price": None, "n_projects": 0, "why": []}, **more)
 
 
 def estimate(items, date, matching, inflation, discount, missing=""):
@@ -69,7 +68,7 @@ def estimate(items, date, matching, inflation, discount, missing=""):
         quantity = it.get("quantity") or 0.0
         amount = it.get("amount")
         if amount:
-            trace.append(_row(it, quantity, price_key="owner_fixed", usable="yes", fixed_amount=amount, allowance_like=True,
+            trace.append(_row(it, quantity, fixed_amount=amount,
                               why=["the amount entered for this line, %s: taken as it is, without the discount"
                                    % "{:,.2f}".format(amount)]))
             fixed, priced, n_fixed = fixed + amount, priced + 1, n_fixed + 1
@@ -77,15 +76,13 @@ def estimate(items, date, matching, inflation, discount, missing=""):
         found = matching.find(line) if matching else None
         state = (found.reason if found.state == "ignored" else found.state) if found else "unread"
         if state != "found":
-            trace.append(_row(it, quantity, same_item=state, lump_sum_user=state == "lump sum",
-                              allowance_like=state == "allowance", why=[NO_PRICE[state]]))
+            trace.append(_row(it, quantity, same_item=state, why=[NO_PRICE[state]]))
             unpriced += 1
             continue
         p, projects = price(matching, line, found, quantity, inflation)
         lost = sum(all(not (b.year and inflation(b.year)) for _, _, b in x.lines) for x in projects)
-        trace.append(_row(it, quantity, same_item=state, price=p.price, price_key=KEY, usable="yes", n_projects=p.projects,
-                          n_lines=p.lines, middle_price=p.middle, window_months=p.window, n_recent=p.newest,
-                          quantity_slope=p.slope, all_read=found.complete, why=words(p, it.get("unit"), lost)))
+        trace.append(_row(it, quantity, same_item=state, price=p.price, n_projects=p.projects, window_months=p.window,
+                          n_recent=p.newest, all_read=found.complete, why=words(p, it.get("unit"), lost)))
         if quantity > 0:
             total, priced = total + p.price * quantity, priced + 1
         else:
@@ -109,13 +106,12 @@ def estimate(items, date, matching, inflation, discount, missing=""):
         say("the discount is that of %d bidders, the nearest number in the table" % discount["bin"])
     if discount["lettings"] < 20 and not discount.get("expected"):
         say("the discount for this number of bidders rests on %d lettings" % discount["lettings"])
-    bid = out["bid_part"] = total * discount["f"]
+    bid = total * discount["f"]
     out["expected_low"] = bid + fixed
     for low, high, name in (("p25", "p75", "p50_band"), ("p10", "p90", "p80_band")):
         out[name] = (bid / CALIBRATION[high] + fixed, bid / CALIBRATION[low] + fixed)
     for divisor, name in (("p_not_under", "p80"), ("p30", "p70")):
         out[name + "_multiplier"] = 1.0 / CALIBRATION[divisor]
         out["expected_low_" + name] = bid / CALIBRATION[divisor] + fixed
-    out.update(not_under_level=CALIBRATION["not_under_level"], calibration_n=CALIBRATION["n"],
-               p70_calibration_n=CALIBRATION["p70_n"])
+    out["calibration_n"] = CALIBRATION["n"]
     return out

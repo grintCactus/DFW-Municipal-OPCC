@@ -83,7 +83,8 @@ class SameItemMatching:
 
     # ---- the Candidate Search --------------------------------------------------------------------------------------
     def _earlier(self, line):
-        """Every wording of the unit that a city has bid before the date, by likeness of meaning."""
+        """Every wording of the unit that a city has bid before the date, by likeness of meaning. Allowances and lump sums are
+        left out here, once for every later step."""
         if line.unit not in self._units:
             self._units[line.unit] = self.vectors.of([w for w in self.history.wordings(line.unit)
                                                       if not ignored(self.library.text(w), line.unit)],

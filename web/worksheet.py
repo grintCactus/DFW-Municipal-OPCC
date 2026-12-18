@@ -25,7 +25,7 @@ import os
 import re
 import tempfile
 from decimal import Decimal, ROUND_HALF_UP, localcontext
-from typing import Any, Dict, List, Optional
+from typing import Dict, List, Optional
 
 from exporter import P70_TEXT, recommended_basis
 
@@ -63,26 +63,11 @@ def share_pct(line: dict) -> Optional[float]:
     return _f(sh.get("pct")) if isinstance(sh, dict) else None
 
 
-#: The server's rule for a contingency (engine_production.contingency_worded),
-#: for a result saved before it marked its lines `below_subtotal`.
-_CONTINGENCY = re.compile(r"contingenc", re.I)
-_LUMP = re.compile(r"^(?:|LS|L\.?\s*S\.?|L/S|LUMP(?:\s*SUM)?|ALLOW(?:ANCE)?"
-                   r"|ALW|ALLW|DOL|\$)$", re.I)
-
-
 def below_subtotal(line: dict) -> bool:
     """A contingency: shown below the subtotal, not among the items (user,
-    2026-11-21: "first the subtotal, then the contingency, then the total")."""
-    if "below_subtotal" in line:
-        return bool(line.get("below_subtotal"))
-    if line.get("status") != "owner_set":
-        return False
-    if share_pct(line) is not None:
-        return True
-    u = str(line.get("unit") or "").strip()
-    lump = bool(_LUMP.match(u)) or (u.upper() in ("EA", "EACH")
-                                    and not ((_f(line.get("quantity")) or 0) > 1))
-    return lump and bool(_CONTINGENCY.search(line.get("description") or ""))
+    2026-11-21: "first the subtotal, then the contingency, then the total").
+    The server marks it (ignore_rule.py)."""
+    return bool(line.get("below_subtotal"))
 
 
 def line_amount(line: dict, w: dict,

@@ -144,15 +144,15 @@ class CityEngine:
                 "missing": getattr(self.engine.tab, "same_item_missing", "") if m is None else ""}
 
     # ---- the takeoff ------------------------------------------------------------------------------------------------
-    def classify_one(self, description, unit_raw):
-        """What a line is, before it is matched."""
+    def classify_one(self, description, unit_raw, quantity=None):
+        """What a line is, before it is matched: its kind from ignore_rule.py alone (an allowance is the owner's money)."""
         text = str(description or "")[:self.ep.MAX_DESC_CHARS]
         c = upstream.read_line(text, unit_raw)
         unit = c["unit"]
         if upstream.takeoff_unit(unit_raw) == "100 LF":
             c["bid_form_unit"] = "100 LF"
-        c.update(mobilization=ignore_rule.mobilization(text, unit), owner_set_like=self.ep.owner_set_like(unit, text),
-                 needs_price=None, accuracy=self.accuracy.badge(0))
+        c.update(mobilization=ignore_rule.mobilization(text, unit), owner_set_like=ignore_rule.ignored(text, unit) == "allowance",
+                 is_contingency=ignore_rule.contingency(text, unit, quantity), needs_price=None, accuracy=self.accuracy.badge(0))
         c["issues"] = [x for x in ("" if text.strip() else "no description",
                                    "no unit: the line cannot be priced" if not unit else
                                    "" if c["unit_known"] else "unit %r is not one the parser knows" % unit) if x]
@@ -160,7 +160,7 @@ class CityEngine:
 
     def _matched(self, ln, date):
         """(the line's classification with what the matching has found so far, its Line or None)"""
-        m, c = self.matching, self.classify_one(ln.get("description"), ln.get("unit"))
+        m, c = self.matching, self.classify_one(ln.get("description"), ln.get("unit"), ln.get("quantity"))
         c["row_id"] = ln.get("row_id")
         c["import_amount"] = self.engine.import_amount(c, ln.get("file_amount"), ln.get("file_unit_price"), ln.get("quantity"))
         line, state, projects, complete = None, "unread", 0, False
@@ -305,7 +305,7 @@ class CityEngine:
         date = q["bid_date"] or _dt.date.today().isoformat()
         inflation, year = tab.index.factors(date), date[:4]
         out = {"row_id": c["row_id"], "item_no": it.get("item_no"), "description": it.get("description"), "unit": unit,
-               "quantity": it.get("quantity"), "status": status, "bid_date": date, "to_year": year, "scale_to_p50": s50,
+               "quantity": it.get("quantity"), "status": status, "bid_date": date, "to_year": year,
                "references": [], "top": LISTED}
         if status == "owner_set":
             return dict(out, special="owner_set", text="Owner-set amount taken at face value (%s): the owner writes it into the bid "
@@ -317,7 +317,7 @@ class CityEngine:
         rows = [self._row(project, lines, line, inflation, q["owner"]) for project, lines in
                 city_reference_list.in_order(projects, line.text, date, quantity, tab.same_item.library.text)]
         return dict(out, references=rows, derivation=self.derivation(p, unit, quantity, year, s50),
-                    reproduced={"price": p.price, "trace_price": t["price"], "price_match": p.price == t["price"],
+                    reproduced={"price": p.price, "price_match": p.price == t["price"],
                                 "rows_match": statistics.median(x["adjusted_unit"] for x in rows) == p.middle},
                     market_unit_price=t["price"], p50_unit_price=t["price"] * s50 if s50 else None)
 

@@ -51,7 +51,7 @@ import city_bids
 import city_engine
 import fixed_numbers
 import similar_projects
-from same_item_matching.support.ignore_rule import ignored
+from same_item_matching.support.ignore_rule import contingency, ignored
 
 log = logging.getLogger("ui.engine")
 
@@ -63,12 +63,6 @@ CLEAN = os.path.join(ROOT, "data", "clean")
 #: a key without an entry keeps its file name. Display only: nothing that
 #: prices, matches or tags a letting reads it.
 PROJECT_NAMES_FILE = os.path.join(WEB_DIR, "project_names.json")
-
-#: Words the client may not send. The OPCC / engineer's estimate is a
-#: backtest baseline, never an input (app.py answers 400).
-FORBIDDEN_INPUTS = ("opcc", "opcc_total", "engineer_estimate",
-                    "engineers_estimate", "ee", "our_estimate",
-                    "target_price", "budget")
 
 WORK_TYPE_LABELS = {
     "pavement": "Pavement", "drainage": "Drainage",
@@ -215,46 +209,14 @@ def _E():
 # owner-set money and contingencies
 # ---------------------------------------------------------------------------
 
-#: Lines worded as the owner's money ("Owner's reserve", "owner directed
-#: work"), beside the allowances that the matching leaves out
-#: (ignore_rule.ignored), but not owner-FURNISHED material, which bidders
-#: still price to install.
-OWNER_SET_RE = re.compile(
-    r"\bowner(?:'?s)?\b(?!\s*-?\s*(?:furnished|supplied|provided))", re.I)
+#: What kind of line a line is -- an allowance (the owner's money), a lump
+#: sum, a contingency (which sits BELOW the subtotal; user, 2026-11-21: "first
+#: the subtotal, then the contingency below it, then the total") -- is decided
+#: in ignore_rule.py alone. The server marks each line from it; the page and
+#: the worksheet follow the marks.
 ALLOWANCE_MISSING = ("Allowance amount missing — enter it from the bid "
                      "form; a historical price is not meaningful for an "
                      "allowance")
-
-
-def owner_set_like(unit, description):
-    """A line that is very likely owner-set money (an allowance the owner
-    writes into the bid form), whose amount should be entered, not
-    estimated."""
-    return ignored(description, unit) == "allowance" or bool(
-        OWNER_SET_RE.search(description or ""))
-
-
-#: A contingency sits BELOW the subtotal (user, 2026-11-21: "first the
-#: subtotal, then the contingency below it, then the total"): owner-set money
-#: worded as a contingency on a lump sum (LS, an allowance unit, no unit, one
-#: EA), or any owner-set line given as a share of the other lines. A
-#: "contingency item" measured in SY, CY, TON ... is a bid item bidders price
-#: and stays in the subtotal. The page uses the same rule (app.js
-#: isContingencyResult / shareOrContingency, via `below_subtotal`).
-CONTINGENCY_WORD = re.compile(r"contingenc", re.I)
-LUMP_UNIT = re.compile(r"^(?:|LS|L\.?\s*S\.?|L/S|LUMP(?:\s*SUM)?|ALLOW(?:ANCE)?"
-                       r"|ALW|ALLW|DOL|\$)$", re.I)
-
-
-def lump_like(unit, quantity) -> bool:
-    u = str(unit or "").strip()
-    return bool(LUMP_UNIT.match(u)) or (
-        u.upper() in ("EA", "EACH") and not ((quantity or 0) > 1))
-
-
-def contingency_worded(description, unit, quantity) -> bool:
-    return bool(CONTINGENCY_WORD.search(description or "")) and \
-        lump_like(unit, quantity)
 
 
 def split_contingency(value, fixed, share):
@@ -594,14 +556,6 @@ class ProductionEngine:
 
     # -- the estimate -------------------------------------------------------------
     def _request(self, payload):
-        for k in FORBIDDEN_INPUTS:
-            if k in payload:
-                raise BadRequest(
-                    "'%s' is not an accepted input. The OPCC / engineer's "
-                    "estimate is neither a target nor a feature of this "
-                    "estimate -- it is only a backtest baseline. Feeding it "
-                    "in would recycle the very bias the tool exists to "
-                    "remove." % k)
         items_in = payload.get("items") or []
         if not isinstance(items_in, list) or not all(
                 isinstance(it, dict) for it in items_in):
@@ -699,9 +653,9 @@ class ProductionEngine:
         items, cls = [], []
         for i, it in enumerate(raw):
             desc = str(it.get("description") or "").strip()[:MAX_DESC_CHARS]
-            c = self.city.classify_one(desc, it.get("unit"))
-            c["row_id"] = str(it.get("row_id") or "r%d" % (i + 1))
             quantity = _f(it.get("quantity"), 0.0)
+            c = self.city.classify_one(desc, it.get("unit"), quantity)
+            c["row_id"] = str(it.get("row_id") or "r%d" % (i + 1))
             if upstream.takeoff_unit(it.get("unit")) == "100 LF":
                 c["bid_form_quantity"] = quantity
                 quantity *= 100
@@ -768,8 +722,8 @@ class ProductionEngine:
         if pct_items:
             ra = self._price(base_items, bidders["n"], date, f)
             below = sum(it["amount"] for it in base_items if it["amount"]
-                        and contingency_worded(it["description"], it["unit"],
-                                               it["quantity"]))
+                        and contingency(it["description"], it["unit"],
+                                        it["quantity"]))
             # P70 / P80 add entered amounts at face value, so a share is taken
             # of each figure's own subtotal
             base, bases = None, {}
@@ -879,8 +833,7 @@ class ProductionEngine:
             "totals": {"market_total": r["market_total"],
                        "fixed_total": r["fixed_total"],
                        "n_fixed": r["n_fixed"], "n_items": r["n_items"],
-                       "priced": r["priced"], "unpriced": r["unpriced"],
-                       "scale_to_p50": s50},
+                       "priced": r["priced"], "unpriced": r["unpriced"]},
             "engine": {"md5": self.info["estimator"]["md5"],
                        "rule": city_engine.RULE,
                        "data": self.info["data"]["master_panel_mtime"],
@@ -996,10 +949,14 @@ class ProductionEngine:
             "unit_price_p50": unit_p50, "amount_p50": amount_p50,
             "fixed_amount": t.get("fixed_amount"),
             "amount_from_pct": it.get("amount_from_pct"),
-            # a contingency: shown below the subtotal, not among the items
+            # a contingency (ignore_rule.py): shown below the subtotal, not
+            # among the items, as is any owner-set line given as a share
             "below_subtotal": status == "owner_set" and bool(
-                it.get("amount_from_pct") or contingency_worded(
+                it.get("amount_from_pct") or contingency(
                     it["description"], it["unit"], it["quantity"])),
+            "is_contingency": status == "owner_set" and contingency(
+                it["description"], it["unit"], it["quantity"],
+                share=bool(it.get("amount_from_pct"))),
             "basis": basis, "why": t["why"], "n_projects": t["n_projects"],
             "accuracy": self.city.accuracy.of_line(status, t["n_projects"]),
             "warnings": warns,

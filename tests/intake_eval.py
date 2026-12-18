@@ -52,10 +52,10 @@ import sys
 import time
 
 from folders import ROOT  # puts web/, shared/ and data_intake/ on the path
-import engine_production as ep  # noqa: E402
 import intake  # noqa: E402
 import upstream  # noqa: E402
 from ingest import takeoff  # noqa: E402
+from same_item_matching.support.ignore_rule import ignored  # noqa: E402
 
 OUT = os.path.join(ROOT, "handoff", "scratchpad", "intake_eval")
 
@@ -160,7 +160,7 @@ def assist(truth, parsed, pairs):
     for i, j in pairs:
         p = parsed[j]
         c = upstream.read_line(p.get("description"), p.get("unit"))
-        c["owner_set_like"] = ep.owner_set_like(c["unit"], p.get("description"))
+        c["owner_set_like"] = ignored(p.get("description"), c["unit"]) == "allowance"
         kind = "right" if all(read_right(truth[i], p)) else "wrong"
         out[kind] += 1
         out[kind + "_flagged"] += intake.assess(p, c)["low"]

@@ -58,9 +58,6 @@ AGG_RE = re.compile(r"\bsub[\s.\-]*totals?\b|^(total|grand|sum)\b|\btotal\s+(bid
                     re.I)
 # Column captions used instead of names: "BIDDER 1", "CONTRACTOR 2", "BID 3".
 BIDDER_LABEL_RE = re.compile(r"^(bidder|contractor|vendor|bid|respondent)\s*#?\s*\d+$", re.I)
-MONEYISH = re.compile(r"^[\$\(]?[\d,]*\.?\d*[\)]?$")
-STATE_RE = re.compile(r"^[A-Z]{2}$")
-CITYLINE_RE = re.compile(r"^[A-Z][A-Za-z.\- ]+,$")
 
 # The words column captions are made of.  A line made of nothing else is a
 # caption line: a header printed over two or three lines ('BID / NO.',

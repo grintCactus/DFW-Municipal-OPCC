@@ -1199,7 +1199,7 @@ FAMILY_RULES = [
                             r"(?!.*\b\d+\s*in\s+(?:\w+\s+){0,5}?(?:pipe|piping|main|line|waterline)s?\s+fittings?\b)"   # round 8
                             r".*?(?:\btee\b|\bbend\b|\bfitting|\bcoupling\b|\bsleeve\b|\bcap\b.{0,12}\bpipe\b)"),
     # A box culvert is not a pipe: it is priced by span x rise in feet, not
-    # by a diameter (item_specs.py reads both).  The abbreviations RCB /
+    # by a diameter.  The abbreviations RCB /
     # RCBC / CBC / SBC / MBC were `other` -- "462 - 6'x1.5' RCB (CIP WITH
     # CLASS S TOP SLAB)" (Tarrant F2026123, about $600/LF) among them --
     # TxDOT's "CONC BOX CULV (5 FT X 3 FT)" was concrete_misc (6,399 rows),
@@ -1604,8 +1604,8 @@ def item_family(desc_norm):
 _SIZE_IN_RE = re.compile(r"(\d+(?:\.\d+)?)\s*in\b")
 _DECIMAL_LEAD_RE = re.compile(r"(?:^|\s)0\s+$")
 SIZE_IN_MAX = 144.0      # no pipe, shaft or casing in the corpus is larger
-# A box culvert is sized by span x rise in feet (item_specs.py reads the same
-# pair).  norm_desc has dropped the foot marks, so "6'x4'" arrives as "6 x4",
+# A box culvert is sized by span x rise in feet.  norm_desc has dropped the
+# foot marks, so "6'x4'" arrives as "6 x4",
 # "(6'-0" x 4'-0")" as "6 0 in x 4 0 in", TxDOT's "(5 FT X 3 FT)" as "5 ft x 3
 # ft" and "(5' Span x 3' Rise)" as "5 span x 3 rise".
 _BOX_FTIN_RE = re.compile(r"(?<!\d)(\d{1,2})\s+(\d{1,2})\s*in\s*x\s*(\d{1,2})\s+(\d{1,2})\s*in\b")

@@ -5,12 +5,6 @@ const DEFAULT_CONTINGENCY = 10;
 // 2026-11-21) for a contingency line's share of the other lines.
 const LINE_CONTINGENCY_PCTS = [5, 10, 15, 20, 25];
 const MOBILIZATION_PCTS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
-// A contingency allowance is a lump sum: LS, an allowance unit, no unit, or
-// one EA. A "contingency item" measured in SY, CY, TON... is a bid item that
-// bidders price. (Public bid history, 316 contingency lines: about 230 are
-// lump sums or allowances that every bidder copies; a dozen in SY, CY, TON,
-// LF are priced by each bidder.)
-const LUMP_UNIT_RE = /^(?:|LS|L\.?\s*S\.?|L\/S|LUMP(?:\s*SUM)?|ALLOW(?:ANCE)?|ALW|ALLW|DOL|\$)$/i;
 /* DFW Municipal OPCC front end.
  *
  * Plain DOM, no framework and no build step: a local tool started with
@@ -925,13 +919,12 @@ function adoptImportAmount(l) {
   if (!isContingencyLine(l) && l.amount_src !== 'user') l.amount_pct = null;
 }
 
-// A contingency allowance in the takeoff: owner-set money worded as a
-// contingency, on a lump sum (LUMP_UNIT_RE). It is not priced from history:
-// its amount is a share of the other lines, picked from a list, or the
-// owner's fixed amount.
+// A contingency allowance in the takeoff, as the server marks it
+// (ignore_rule.py): an allowance worded as a contingency that holds one sum.
+// It is not priced from history: its amount is a share of the other lines,
+// picked from a list, or the owner's fixed amount.
 function isContingencyLine(l) {
-  if (!(l && l.cls && l.cls.owner_set_like && /contingenc/i.test(l.description || ''))) return false;
-  return lumpLike(l.cls.unit || l.unit, l.quantity);
+  return !!(l && l.cls && l.cls.is_contingency);
 }
 
 function isMobilizationLine(l) {
@@ -963,26 +956,16 @@ function mobilizationControl(l) {
   ]);
 }
 
-function lumpLike(unit, quantity) {
-  const u = String(unit || '').trim();
-  return LUMP_UNIT_RE.test(u) || (/^(?:EA|EACH)$/i.test(u) && !(quantity > 1));
-}
-
-// The same line in an estimate: owner-set money worded as a contingency, on a
-// lump sum or given as a share of the other lines.
+// The same line in an estimate, as the server marks it.
 function isContingencyResult(l) {
-  return !!(l && l.status === 'owner_set' && /contingenc/i.test(l.description || '')
-    && (l.amount_from_pct || lumpLike(l.unit, l.quantity)));
+  return !!(l && l.is_contingency);
 }
 
 // A worksheet line with nothing to look up: a contingency, or any owner-set
-// line given as a share of the other lines. No references, accuracy or price
-// picks -- what it is and its amount.
+// line given as a share of the other lines (the server's below_subtotal). No
+// references, accuracy or price picks -- what it is and its amount.
 function shareOrContingency(l) {
-  // the server says so (below_subtotal); a worksheet saved before it did
-  // falls back to the same rule here
-  if (l && l.below_subtotal !== undefined) return !!l.below_subtotal;
-  return isContingencyResult(l) || !!(l && l.status === 'owner_set' && l.amount_from_pct);
+  return !!(l && l.below_subtotal);
 }
 
 // A contingency line's amount, from a list: a share of the other lines, or
