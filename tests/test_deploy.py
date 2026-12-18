@@ -145,8 +145,9 @@ class Package(unittest.TestCase):
                          {md5("1. gabion wall"): "1 S", md5("1. Redacted creek wall"): "1 Redacted creek wall S"})
 
     def test_the_page_s_own_answers_never_go_out(self):
-        with self.assertRaisesRegex(SystemExit, "the page's own file"):
-            build_data.answers([build_data.deepseek.ANSWERS], os.path.join(self.out, "answers.jsonl"), self.neutral)
+        with self.assertRaisesRegex(SystemExit, "one of the page's own files"):
+            build_data.answers([os.path.join(build_data.PAGE, "same_item_answers.jsonl")], os.path.join(self.out, "answers.jsonl"),
+                               self.neutral)
 
 
 class DataFile(unittest.TestCase):
@@ -157,24 +158,25 @@ class DataFile(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         new, self.root = os.path.join(folder.name, "new"), os.path.join(folder.name, "checkout")
         self.file = os.path.join(folder.name, "data.tar.gz")
-        self.table, self.answers = (os.path.join(self.root, *path) for path in (
-            ("data", "clean", "master_panel.csv"), ("web", ".local", "same_item_answers.jsonl")))
-        os.makedirs(os.path.join(new, "data", "clean")), os.makedirs(os.path.dirname(self.answers))
+        self.table, self.answers = (os.path.join(self.root, path) for path in (
+            os.path.join("data", "clean", "master_panel.csv"), fetch_data.STORED))
+        os.makedirs(os.path.join(new, "data", "clean"))
         answer = lambda n: json.dumps({"kind": "judge", "prompt": "p", "question": str(n), "reply": "S"}) + "\n"
         for path, text in ((os.path.join(new, "data", "clean", "master_panel.csv"), "a table\n"),
-                           (os.path.join(new, "answers.jsonl"), answer(1) + answer(2)),
-                           (self.answers, answer(0) + answer(1) + '{"kind": "cut o')):
+                           (os.path.join(new, "answers.jsonl"), answer(1) + answer(2))):
             with open(path, "w", encoding="utf-8") as f:
                 f.write(text)
         build_data.pack(new, self.file, 1_700_000_000)
         with open(self.file, "rb") as f:
             self.what = {"sha256": hashlib.file_digest(f, "sha256").hexdigest()}
 
-    def test_the_tables_are_put_in_place_and_the_answers_added(self):
-        self.assertEqual(fetch_data.unpack(self.file, self.what, self.root), ["1 files", "1 answers of DeepSeek"])
+    def test_the_tables_and_the_answers_are_put_in_place(self):
+        self.assertEqual(fetch_data.unpack(self.file, self.what, self.root), ["1 files", "2 answers of DeepSeek"])
         self.assertEqual((read(self.table), os.path.getmtime(self.table)), ("a table\n", 1_700_000_000))
-        self.assertEqual(re.findall(r'^{.*"question": "(\d)".*}$', read(self.answers), re.M), ["0", "1", "2"])
+        self.assertEqual(re.findall(r'^{.*"question": "(\d)".*}$', read(self.answers), re.M), ["1", "2"])
+        self.assertTrue(self.answers.startswith(os.path.join(self.root, "data", "llm_labels", "deepseek_answers_")))
         self.assertFalse(os.path.exists(os.path.join(self.root, "answers.jsonl")))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "web")))      # the page keeps no answers
 
     def test_another_file_is_not_unpacked(self):
         with self.assertRaisesRegex(SystemExit, "not the one"):
@@ -191,15 +193,15 @@ class DataFile(unittest.TestCase):
         self.assertEqual(os.listdir(fetch_model.model_dir(self.root)), [])
 
     def test_what_is_there_stays_unless_told_otherwise(self):
-        os.makedirs(os.path.dirname(self.table))
-        with open(self.table, "w", encoding="utf-8") as f:
-            f.write("a larger table\n")
-        before = read(self.answers)
-        with self.assertRaisesRegex(SystemExit, "Nothing was changed"):
-            fetch_data.unpack(self.file, self.what, self.root)
-        self.assertEqual((read(self.table), read(self.answers)), ("a larger table\n", before))
+        for path, text in ((self.table, "a larger table\n"), (self.answers, "more answers\n")):
+            os.makedirs(os.path.dirname(path))
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+            with self.assertRaisesRegex(SystemExit, "Nothing was changed"):
+                fetch_data.unpack(self.file, self.what, self.root)
+        self.assertEqual((read(self.table), read(self.answers)), ("a larger table\n", "more answers\n"))
         fetch_data.unpack(self.file, self.what, self.root, replace=True)
-        self.assertEqual(read(self.table), "a table\n")
+        self.assertEqual((read(self.table), read(self.answers).count("\n")), ("a table\n", 2))
 
 
 class Server(unittest.TestCase):
@@ -217,6 +219,14 @@ class Server(unittest.TestCase):
             self.assertNotIn(word, setup)
         for path in re.findall(r"dfw-opcc/[\w/]*", read(DEPLOY, "upload.sh")):
             self.assertRegex(path, r"^dfw-opcc/(package|server|secrets)")
+
+    def test_the_page_keeps_nothing_on_the_server_s_disk(self):
+        # owner, 2026-12-17: what DeepSeek answers is kept for one opening of the page, in memory
+        compose, setup = (read(DEPLOY, "server", name) for name in ("docker-compose.yml", "setup.sh"))
+        volumes = compose.split("\n    volumes:\n")[1].split("\n    read_only: true")[0]
+        self.assertEqual(re.findall(r"^      - (\S+)", volumes, re.M), ["../secrets:/run/secrets:ro"])
+        self.assertNotIn("state", setup)
+        self.assertNotIn("web/.local", read(DEPLOY, "package", "Dockerfile"))
 
     def test_no_secret_stands_in_the_files(self):
         compose = read(DEPLOY, "server", "docker-compose.yml")

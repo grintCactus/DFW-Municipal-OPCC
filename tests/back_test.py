@@ -5,9 +5,14 @@ and compared with what its bidders asked.
     .venv/bin/python tests/back_test.py --locked "WHY"   the locked test set: public projects that no price is ever made from
 
   --since DAY      the projects from this day on (default 2024-01-01)
-  --answers FILE   takes DeepSeek's answers from this file, or from several, and not from the page's own (the owner's computer)
-  --ask            has DeepSeek compare the lines that it has not compared yet; without it their number is shown
+  --answers FILE   takes DeepSeek's answers from this file, or from several, instead of the stored ones
+  --ask            has DeepSeek compare the lines that it has not compared yet, and keeps its answers with the stored ones
+                   (data/llm_labels/deepseek_answers_back_test/); without it their number is shown
   --save FILE      every project and line, in the form that tests/build_city_accuracy.py reads
+
+DeepSeek's stored answers are the files data/llm_labels/deepseek_answers_*/answers.jsonl, read in the order of their names; the first
+answer to a question counts. deploy/tools/fetch_data.py puts the public ones there. The page itself keeps none: it asks again for
+each opening.
 
 The page's own estimate() makes the prices, with the real number of bidders. A line counts that has a quantity, was priced by half of
 the bidders or more and is neither a lump sum nor an allowance. A project counts that has a date, three bidders or more, one of them
@@ -24,6 +29,7 @@ import argparse
 import collections
 import csv
 import datetime
+import glob
 import json
 import math
 import os
@@ -40,6 +46,8 @@ from same_item_matching.support import deepseek
 from same_item_matching.support.ignore_rule import ignored
 
 LOCKED = os.path.join(ROOT, "data", "test_holdout", "locked_projects.csv")
+STORED = os.path.join(ROOT, "data", "llm_labels")                 # DeepSeek's stored answers: deepseek_answers_*/answers.jsonl
+ASKED = "deepseek_answers_back_test"                             # where --ask keeps what it learns
 LOG = os.path.join(ROOT, "data", "test_holdout", "access_log.csv")
 GROUPS = ((1, 1), (2, 2), (3, 4), (5, 9), (10, None))        # earlier projects behind a line
 LARGEST = math.log(10)                                       # a line counts as ten times off at most
@@ -185,15 +193,14 @@ def main():
     a = parser.parse_args()
     if a.locked is not None and not a.locked.strip():
         parser.error("--locked needs the decision that the run confirms, and where it was written down")
-    if a.ask and a.answers:
-        parser.error("--ask keeps what it learns with the page's own answers: not together with --answers")
     tab = estimate_low_bid.Tables()
     if tab.missing or tab.same_item is None:
         sys.exit("the bid prices or the library of same items are missing: run deploy/tools/fetch_data.py")
-    if a.answers:
-        tab.same_item.answers = deepseek.Answers(None)
-    for file in a.answers:
+    tab.same_item.answers = deepseek.Answers(None)
+    for file in a.answers or sorted(glob.glob(os.path.join(STORED, "deepseek_answers_*", "answers.jsonl"))):
         tab.same_item.answers.read(file)
+    if a.ask:
+        tab.same_item.answers.path = os.path.join(STORED, ASKED, "answers.jsonl")
     some = [p for p in projects(*(locked() if a.locked else (tab.quotes, tab.dates))) if p.date >= a.since]
     if not some:
         sys.exit("no project of that kind from %s on" % a.since)

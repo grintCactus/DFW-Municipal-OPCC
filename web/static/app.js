@@ -115,7 +115,17 @@ function parseNum(s) {
 
 /* ------------------------------------------------------------------- http */
 
+// This opening of the page: a random number, in this page's memory only, sent
+// with every request. The server keeps what DeepSeek answers for it and for
+// nothing else, so a line is not asked twice while the page stays open, and a
+// page opened again, in another tab or on another computer starts anew (the
+// owner, 2026-12-17).
+const OPENING = window.crypto.randomUUID ? window.crypto.randomUUID()
+  : Array.from(window.crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+
 async function api(path, opts) {
+  opts = Object.assign({}, opts);
+  opts.headers = Object.assign({ 'X-Opening': OPENING }, opts.headers);
   const r = await fetch(path, opts);
   noteBuild(r.headers.get('X-App-Build'));
   const ct = r.headers.get('content-type') || '';
@@ -2084,6 +2094,24 @@ function markStale() {
   $('#stale-banner').hidden = false;
 }
 
+// The server keeps DeepSeek's answers for this opening only and forgets them
+// when it restarts or after a day without a request. Before an estimate the
+// page asks whether its lines are still matched; where the server has started
+// to match them again, the estimate waits for that. False: it waits.
+async function stillMatched() {
+  const lines = S.lines.filter(l => l.include && !l.classifying && l.cls && l.cls.same_item);
+  if (!lines.length) return true;
+  let r;
+  try { r = await postJSON('/api/match', { lines: lines.map(linePayload), bid_date: bidDate() }); }
+  catch (e) { return true; }               // the estimate says which lines it could not price
+  if (r.state !== 'reading') return true;
+  const byId = new Map(lines.map(l => [l.row_id, l]));
+  for (const { row_id, ...found } of r.lines) if (byId.has(row_id)) Object.assign(byId.get(row_id).cls, found);
+  matchTakeoff();
+  toast('The lines are being matched with earlier bids again. Click Estimate when that is done.', 'info', 9000);
+  return false;
+}
+
 /* ================================================================= RESULTS */
 
 let estimateInProgress = false;
@@ -2107,8 +2135,10 @@ async function runEstimate() {
   estimateInProgress = true;
   refreshEstimateButton();
   let r;
-  try { r = await postJSON('/api/estimate', req); }
-  finally { estimateInProgress = false; refreshEstimateButton(); }
+  try {
+    if (!(await stillMatched())) return;
+    r = await postJSON('/api/estimate', req);
+  } finally { estimateInProgress = false; refreshEstimateButton(); }
   const currentReq = estimateRequest(S.bidders.mode === 'user' && biddersValue() ? biddersValue() : 'auto');
   if (S.lines !== activeLines || takeoffPriceHint(S.lines.filter(l => l.include)) || submittedAssumptions !== assumptions()
       || JSON.stringify(currentReq) !== JSON.stringify(req)) {
@@ -2998,7 +3028,7 @@ async function wsExport(kind) {
   })) { toast('Earlier bids could not be loaded. Fill the missing prices before exporting.', 'err'); return; }
   const d = wsDoc();
   const r = await fetch('/api/worksheet/export/' + kind, { method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-Opening': OPENING },
     body: JSON.stringify({ result: S.result, request: S.resultReq, worksheet: d.worksheet }) });
   if (!r.ok) { toast('Export failed: ' + r.status, 'err'); return; }
   const blob = await r.blob();

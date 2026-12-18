@@ -151,6 +151,19 @@ class Matching(unittest.TestCase):
         self.assertEqual(m.prepare([line, known]), [line, known])
         self.assertEqual((m.find(line).state, m.find(known).state), ("unread", "found"))
 
+    def test_an_opening_of_the_page_has_answers_of_its_own(self):
+        model = Judge({LINE: "S"})
+        m = matching(model)
+        one, two = m.opening(deepseek.Answers()), m.opening(deepseek.Answers())
+        self.assertEqual(read(one, NEW), ("found", {LINE: "start", MAIN: "linked"}))
+        self.assertEqual(model.asked, ["attributes", "judge"])
+        self.assertEqual(two.find(two.line(NEW, "LF", TODAY, NEW)).state, "unread")     # what one has read is not two's
+        self.assertEqual((len(m.answers), len(two.answers)), (0, 0))
+        self.assertEqual(read(two, NEW), read(one, NEW))
+        self.assertEqual(model.asked, ["attributes", "judge"] * 2)                       # two asks again, one does not
+        self.assertIs(two._lists, one._lists)                                             # the candidate lists are shared
+        self.assertIs(two.model, m.model)
+
 
 class Marks(unittest.TestCase):
     """How the Judge's reply is read."""
@@ -236,6 +249,19 @@ class Asking(unittest.TestCase):
         self.assertTrue(self.model.available())
         with mock.patch.dict(os.environ, {"DEEPSEEK_API_KEY": ""}):
             self.assertFalse(deepseek.DeepSeek().available())
+
+    def test_answers_stay_in_memory_unless_a_file_is_named(self):
+        answers = deepseek.Answers()
+        with mock.patch("builtins.open", side_effect=AssertionError("a file was opened")):
+            answers.update({("judge", "q"): "1|S"})
+        self.assertEqual((answers.path, answers.get(("judge", "q")), len(answers)), (None, "1|S", 1))
+
+    def test_a_stand_in_can_only_be_on_this_computer(self):
+        for url, to in (("http://127.0.0.1:9/x", "http://127.0.0.1:9/x"), ("http://localhost:9/", "http://localhost:9/"),
+                        ("https://example.com/x", deepseek.URL), ("http://127.0.0.1.example.com:9/", deepseek.URL),
+                        ("http://localhost:9@example.com/", deepseek.URL), ("", deepseek.URL)):
+            with mock.patch.dict(os.environ, {"DEEPSEEK_URL": url}):
+                self.assertEqual(deepseek.DeepSeek()._address, to, url)
 
     def test_answers_are_kept_and_belong_to_the_model_and_its_prompt(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -3,7 +3,8 @@
     python known_answer/check.py                  prices schedule.csv and compares with expected.json; asks DeepSeek nothing
     python known_answer/check.py --ask            also puts one question to DeepSeek, which shows that the key works
     python known_answer/check.py write ANSWERS    while the package is built (deploy/tools/build_package.py): takes the answers about
-                                                  this schedule out of the file ANSWERS and writes answers.jsonl and expected.json
+                                                  this schedule out of the file ANSWERS (the one stored beside it in the checkout's
+                                                  tests/fixtures/) and writes answers.jsonl and expected.json
 
 It stands in the package beside web/ and shared/ and runs in the server's container before a new version is started.
 """
@@ -54,8 +55,8 @@ def write(source):
     answers = Used(source)
     result = priced(answers)
     if result["lines not compared"]:
-        sys.exit("%d lines of the schedule have no answer in %s: open it once on the local page first"
-                 % (result["lines not compared"], os.path.basename(source)))
+        sys.exit("%d lines of the schedule have no answer in %s: run tests/integration_check.py on the schedule once with a "
+                 "DeepSeek key, which adds DeepSeek's answers to that file" % (result["lines not compared"], os.path.basename(source)))
     open(ANSWERS, "w").close()
     deepseek.Answers(ANSWERS).update(answers.used)
     with open(EXPECTED, "w", encoding="utf-8") as f:

@@ -1,7 +1,7 @@
 """A made-up language model for the tests.
 
 It answers at once, by the words that two descriptions share, and what it answers stays in memory. With it no test sends anything to
-DeepSeek or writes into web/.local.
+DeepSeek.
 
     import made_up_model
     engine = made_up_model.engine()              # the page's engine; the tests are skipped where there are no bid prices
@@ -78,6 +78,7 @@ def use(engine):
         return None
     matching.model, matching.answers = MadeUpModel(), Answers(path=None)
     matching._found.clear()            # what another model has found
+    engine.city.openings.clear()       # the openings of the page are copies with the model they were made with
     return matching.model
 
 

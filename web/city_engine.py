@@ -5,6 +5,7 @@
   CityEngine.basis, .accuracy             the words under a line of the result, and how close such prices have come
   CityEngine.references(...)              the earlier projects behind a line's price, in the order of city_reference_list.py
   CityEngine.worksheet_line(...)          the same for the OPCC worksheet, with the price that a line can start from
+  CityEngine.opening(number)              the requests within come from this opening of the page (Openings)
 
 The earlier bids of the same item price a line, and where there is none a person does. The estimate itself is web/city_estimate.py,
 called by estimate_low_bid.estimate(); engine_production.py asks for it and puts the result together.
@@ -13,12 +14,15 @@ called by estimate_low_bid.estimate(); engine_production.py asks for it and puts
 from __future__ import annotations
 
 import collections
+import contextlib
 import datetime as _dt
 import json
 import logging
 import os
+import re
 import statistics
 import threading
+import time
 
 import upstream                        # puts shared/ on the path
 import city_bids
@@ -38,6 +42,9 @@ RULE = "Same-Item Matching (shared/same_item_matching): earlier city bids of the
 RANGE_NOTE = ("Reference range: the middle bids of the earlier projects for the same item (public lettings dated before the bid date), "
               "at this bid's year and quantity.")
 STOPPED = "%s. Try again, or enter your price for the lines that are still open."
+#: the number that the page sends with every request of one opening (X-Opening)
+OPENING = re.compile(r"[A-Za-z0-9_-]{1,64}")
+KEEP, MOST = 24 * 3600, 300            # seconds that an opening is kept without a request; openings kept at once
 
 
 def no_price(t, it):
@@ -128,18 +135,77 @@ class Reader:
             error = ""
 
 
+class Opening:
+    """One opening of the page: its own copy of the matching, which keeps what DeepSeek answers for it, and its own Reader."""
+
+    def __init__(self, base):
+        self.base, self.matching, self.reader, self.used = base, base.opening(deepseek.Answers(None)), Reader(), 0.0
+
+
+class Openings:
+    """What DeepSeek has answered, for each opening of the page apart and in memory only (the owner, 2026-12-17). The page makes
+    a random number when it is opened and sends it with every request (web/static/app.js): while it stays open, a line is not
+    sent twice, and a page that is opened again, in another tab or on another computer, starts anew. An opening without a request
+    for KEEP seconds is forgotten, the one used longest ago first when there are more than MOST, and all of them when the server
+    stops."""
+
+    def __init__(self, clock=time.monotonic):
+        self._clock, self._lock, self._open = clock, threading.Lock(), collections.OrderedDict()
+
+    def __len__(self):
+        return len(self._open)
+
+    def clear(self):
+        with self._lock:
+            self._open.clear()
+
+    def get(self, number, base):
+        """The Opening of this number. base: the tables' matching, which every opening is a copy of."""
+        now = self._clock()
+        with self._lock:
+            mine = self._open.pop(number, None)
+            while self._open and next(iter(self._open.values())).used < now - KEEP:     # the one used longest ago is first
+                self._open.popitem(last=False)
+            if mine is None or mine.base is not base:
+                mine = Opening(base)
+            mine.used, self._open[number] = now, mine
+            while len(self._open) > MOST:
+                self._open.popitem(last=False)
+            return mine
+
+
 class CityEngine:
     def __init__(self, engine):
         import engine_production       # it knows this module too, so it is imported here
         self.engine, self.ep = engine, engine_production
         self.accuracy, self.reader, self._quotes = Accuracy(), Reader(), {}
+        self.openings, self._here = Openings(), threading.local()
+
+    @contextlib.contextmanager
+    def opening(self, number):
+        """The requests within come from the opening of the page with this number. Without one, or with another kind of text, the
+        tables' own matching serves them, as it serves a program of this computer; it too keeps its answers in memory only."""
+        before = getattr(self._here, "number", "")
+        self._here.number = number if isinstance(number, str) and OPENING.fullmatch(number) else ""
+        try:
+            yield
+        finally:
+            self._here.number = before
+
+    def _opening(self):
+        """(the matching of the request's opening of the page, its Reader)"""
+        base, number = getattr(self.engine.tab, "same_item", None), getattr(self._here, "number", "")
+        if base is None or not number:
+            return base, self.reader
+        mine = self.openings.get(number, base)
+        return mine.matching, mine.reader
 
     @property
     def matching(self):
-        return getattr(self.engine.tab, "same_item", None)
+        return self._opening()[0]
 
     def status(self):
-        m = self.matching
+        m = getattr(self.engine.tab, "same_item", None)
         return {"matching": m is not None, "can_read": bool(m and m.can_read()),
                 "missing": getattr(self.engine.tab, "same_item_missing", "") if m is None else ""}
 
@@ -158,9 +224,9 @@ class CityEngine:
                                    "" if c["unit_known"] else "unit %r is not one the parser knows" % unit) if x]
         return c
 
-    def _matched(self, ln, date):
-        """(the line's classification with what the matching has found so far, its Line or None)"""
-        m, c = self.matching, self.classify_one(ln.get("description"), ln.get("unit"), ln.get("quantity"))
+    def _matched(self, ln, date, m):
+        """(the line's classification with what the matching m has found so far, its Line or None)"""
+        c = self.classify_one(ln.get("description"), ln.get("unit"), ln.get("quantity"))
         c["row_id"] = ln.get("row_id")
         c["import_amount"] = self.engine.import_amount(c, ln.get("file_amount"), ln.get("file_unit_price"), ln.get("quantity"))
         line, state, projects, complete = None, "unread", 0, False
@@ -182,14 +248,14 @@ class CityEngine:
         return c, line
 
     def classify(self, lines, bid_date=None):
-        date = bid_date or _dt.date.today().isoformat()
-        return [self._matched(ln, date)[0] for ln in lines or []]
+        date, m = bid_date or _dt.date.today().isoformat(), self.matching
+        return [self._matched(ln, date, m)[0] for ln in lines or []]
 
     def match(self, lines, bid_date=None, retry=False):
         """Where the matching of these lines stands. Lines that were not read yet are read in the background: the page asks again
         until the state is no longer "reading"."""
-        date, m = bid_date or _dt.date.today().isoformat(), self.matching
-        pairs = [self._matched(ln, date) for ln in lines or []]
+        (m, reader), date = self._opening(), bid_date or _dt.date.today().isoformat()
+        pairs = [self._matched(ln, date, m) for ln in lines or []]
         ours = [line for _, line in pairs if line]
         # from what was just looked up: the reader goes on meanwhile, and "ready" has to mean that the lines sent back are complete
         waiting, state, message = {line for c, line in pairs if line and not c["same_item"]["complete"]}, "ready", ""
@@ -198,8 +264,8 @@ class CityEngine:
         elif waiting and not m.can_read():
             state, message = "no_model", NO_MODEL
         elif waiting:
-            self.reader.read(m, ours, retry)
-            state, message = ("error", self.reader.error) if self.reader.error else ("reading", "")
+            reader.read(m, ours, retry)
+            state, message = ("error", reader.error) if reader.error else ("reading", "")
         if state == "error":
             for c, _ in pairs:
                 if c["same_item"]["state"] == "unread" and not (c["needs_price"] or c["mobilization"] or c["owner_set_like"]):
@@ -249,7 +315,7 @@ class CityEngine:
         prices, low = [x[0] for x in quotes], [x[0] for x in quotes if x[3]]
         year, factor, mean = (inflation(bid.year) if bid.year else None), price / bid.price, statistics.mean(prices)
         low = statistics.median(low) if low else None
-        same, words = city_reference_list.alike(line.text, self.matching.library.text(wording))
+        same, words = city_reference_list.alike(line.text, self.engine.tab.same_item.library.text(wording))
         return {"item": self.engine.panel.rawdesc.get((bid.project, wording)) or wording, "unit": line.unit, "year": bid.year,
                 "quantity": bid.quantity, "median_unit": bid.price, "mean_unit": mean, "low_unit": low,
                 "min_unit": prices[0], "max_unit": prices[-1], "n_bids": len(prices),
@@ -312,10 +378,11 @@ class CityEngine:
                         "form and every bidder copies it." % money(t["fixed_amount"]))
         if status != "priced":
             return dict(out, special="unpriced", text="Your price: %s. Your number is used at face value." % no_price(t, it))
-        line = tab.same_item.line(it["desc_norm"], unit, date, it.get("description") or "")
-        p, projects = city_estimate.price(tab.same_item, line, tab.same_item.find(line), quantity, inflation)
+        m = self.matching
+        line = m.line(it["desc_norm"], unit, date, it.get("description") or "")
+        p, projects = city_estimate.price(m, line, m.find(line), quantity, inflation)
         rows = [self._row(project, lines, line, inflation, q["owner"]) for project, lines in
-                city_reference_list.in_order(projects, line.text, date, quantity, tab.same_item.library.text)]
+                city_reference_list.in_order(projects, line.text, date, quantity, m.library.text)]
         return dict(out, references=rows, derivation=self.derivation(p, unit, quantity, year, s50),
                     reproduced={"price": p.price, "price_match": p.price == t["price"],
                                 "rows_match": statistics.median(x["adjusted_unit"] for x in rows) == p.middle},

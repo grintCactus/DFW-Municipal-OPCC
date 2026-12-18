@@ -18,8 +18,10 @@ item. What the model finds for a line is used for that line only and is never wr
   matching.find(line)                               Found(state, wordings, reason), at once; "unread" until prepare() has run
   matching.bids(line, found)                        [(wording, Bid)], the earlier prices (support/city_history.py)
   matching.waiting(lines), matching.step(lines)     the same as prepare(), one round of questions at a time
+  matching.opening(answers)                         the same matching with answers of its own: one opening of the page
 """
 import collections
+import copy
 import threading
 
 from . import candidate_search, same_item_judge
@@ -149,6 +151,14 @@ class SameItemMatching:
         return Found("found" if found else "none", found, "", True), []
 
     # ---- what the program calls ------------------------------------------------------------------------------------
+    def opening(self, answers):
+        """This matching for one opening of the page (web/city_engine.py): it starts from these answers, an empty
+        deepseek.Answers, with nothing found, and keeps what the model reads for it to itself. The library, the bids, the vectors,
+        the model and the candidate lists are shared: none of them depends on what the model has answered."""
+        other = copy.copy(self)
+        other.answers, other._found = answers, {}
+        return other
+
     def find(self, line):
         with self._lock:
             hit = self._found.get(line)

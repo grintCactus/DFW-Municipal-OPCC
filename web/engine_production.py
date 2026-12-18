@@ -460,6 +460,10 @@ class ProductionEngine:
                                   error="%s: %s" % (type(e).__name__, e))
         return self
 
+    def opening(self, number):
+        """with engine.opening(number): the requests within come from this opening of the page (city_engine.Openings)."""
+        return self.city.opening(number)
+
     def require(self):
         if not self.state["ready"]:
             raise EngineNotReady(self.state["error"] or
@@ -687,7 +691,8 @@ class ProductionEngine:
         return items, cls
 
     def _price(self, items, n_bidders, date, discount_f=None):
-        return _E().estimate(self.tab, items, n_bidders, date, discount_f)
+        """With the matching of the request's opening of the page (city_engine.Openings)."""
+        return _E().estimate(self.tab, items, n_bidders, date, discount_f, self.city.matching)
 
     def _run(self, payload):
         """One estimate, exactly as /api/estimate runs it: (request, items,

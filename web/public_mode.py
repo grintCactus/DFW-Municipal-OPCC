@@ -14,7 +14,8 @@ Turned off in public mode
     owner money. Without one, a line whose wording was never compared with
     earlier bids before needs the visitor's price. With one, the description
     and unit of a line go to DeepSeek as they do from the local page, and
-    the answers are kept in web/.local;
+    the answers are kept for that opening of the page, in memory only
+    (web/city_engine.py);
   * serving local original files (/api/source-file). A letting links to its
     recorded source page and to the GitHub mirror (web/public_mirror.json)
     instead. data/external is not shipped, so the harvest manifests' links

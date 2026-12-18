@@ -8,18 +8,21 @@
      requests: every number and every text of the estimate, the worksheet, the references and the letting's own tabulation is
      compared. A made-up model (tests/made_up_model.py) compares the lines in both, the same way.
   3  The package prices the known answer (known_answer/check.py).
-  4  The online version as a visitor meets it: the access code, a file, the matching, the estimate, the exports, what is off.
-No question goes to DeepSeek.
+  4  The online version as a visitor meets it: the access code, a file, the matching, the estimate, the exports, what is off, and
+     that each opening of the page keeps what DeepSeek answered for itself.
+No question goes to DeepSeek: the online version asks a stand-in on this computer, which knows the known schedule's answers.
 
 The package runs as a copy in a temporary folder, with the Python packages of its requirements.txt and no other. On a Mac it is
-also shut in (sandbox-exec), as in the container: it cannot read this checkout, writes nothing but web/.local and temporary files,
-and has no internet. What this cannot show is the image itself; the server builds it and prices the known answer before it starts.
+also shut in (sandbox-exec), as in the container: it cannot read this checkout, writes nothing in its own folder, only temporary
+files, and has no internet. What this cannot show is the image itself; the server builds it and prices the known answer before it
+starts.
 
 A text may differ where the checkout's holds a private pattern of this computer (the package has a neutral word there) or a contact
 with a bidder's name (cut off in the package), and so may the links to files that only this computer has.
 """
 import hashlib
 import http.client
+import http.server
 import importlib.metadata
 import json
 import math
@@ -30,6 +33,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.parse
 
@@ -119,14 +123,13 @@ class ShutIn:
                     "sys.meta_path.insert(0, OnlyTheRequired)\n" % self.not_required())
         self.rules = []
         if os.path.exists("/usr/bin/sandbox-exec"):
-            local = os.path.join(self.root, "web", ".local")
             here = os.path.realpath(REPO)
             self.rules = ["/usr/bin/sandbox-exec", "-p", """(version 1)(allow default)
                 (deny file-read* file-write* (subpath "%s"))
                 (allow file-read-metadata (literal "%s"))(allow file-read* (subpath "%s"))
-                (deny file-write* (subpath "%s"))(allow file-write* (subpath "%s"))
+                (deny file-write* (subpath "%s"))
                 (deny network*)(allow network* (local ip "localhost:*"))(allow network* (remote ip "localhost:*"))"""
-                          % (here, here, os.path.join(here, ".venv"), self.root, local)]
+                          % (here, here, os.path.join(here, ".venv"), self.root)]
 
     @staticmethod
     def not_required():
@@ -165,6 +168,40 @@ def size(x):
 
 
 # ---- the online version --------------------------------------------------------------------------------------------------------
+class StandIn:
+    """DeepSeek for the online page of the check, on this computer: it answers the questions of the known schedule from the
+    answers that the package has, counts them, and takes none without the key of the page's file."""
+
+    def __init__(self, answers, key):
+        with open(answers, encoding="utf-8") as f:
+            replies = {(r["prompt"], r["question"]): r["reply"] for r in map(json.loads, f)}
+        md5 = lambda text: hashlib.md5(text.encode()).hexdigest()
+        self.asked, lock = 0, threading.Lock()
+        stand_in = self
+
+        class Reply(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                system, question = (m["content"] for m in body["messages"])
+                reply = replies.get((md5(body["model"] + "\n" + system), md5(question)))
+                with lock:
+                    stand_in.asked += 1
+                status = 401 if self.headers["Authorization"] != "Bearer " + key else 400 if reply is None else 200
+                data = json.dumps({"choices": [{"finish_reason": "stop", "message": {"content": reply}}]}).encode()
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def log_message(self, *words):
+                pass
+
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Reply)
+        self.url = "http://127.0.0.1:%d/chat/completions" % self.server.server_address[1]
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+
 def online(box, report):
     """Starts the page of the copy as the server does and visits it."""
     secrets = os.path.join(box.folder, "secrets")
@@ -172,21 +209,21 @@ def online(box, report):
     for name in ("access_code", "deepseek_api_key"):
         with open(os.path.join(secrets, name), "w", encoding="utf-8") as f:
             f.write("made up for this check\n")
-    local = os.path.join(box.root, "web", ".local")
-    os.makedirs(local)
-    shutil.copy(os.path.join(box.root, "known_answer", "answers.jsonl"), os.path.join(local, "same_item_answers.jsonl"))
+    stand_in = StandIn(os.path.join(box.root, "known_answer", "answers.jsonl"), "made up for this check")
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
     env = box.env(BIDEST_PUBLIC="1", PORT=str(port), BIDEST_TMPDIR=box.folder,
                   DEMO_ACCESS_CODE_FILE=os.path.join(secrets, "access_code"),
-                  DEEPSEEK_API_KEY_FILE=os.path.join(secrets, "deepseek_api_key"))
+                  DEEPSEEK_API_KEY_FILE=os.path.join(secrets, "deepseek_api_key"), DEEPSEEK_URL=stand_in.url)
     del env["DEEPSEEK_API_KEY"]                    # the key comes from its file, as on the server
     cookie = {}
 
-    def ask(method, path, body=None, kind="application/json"):
+    def ask(method, path, body=None, kind="application/json", opening="check-one"):
+        """opening: the number of the opening of the page that the request comes from (X-Opening)."""
         c = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
-        c.request(method, path, json.dumps(body) if isinstance(body, dict) else body, dict(cookie, **{"Content-Type": kind}))
+        c.request(method, path, json.dumps(body) if isinstance(body, dict) else body,
+                  dict(cookie, **{"Content-Type": kind, "X-Opening": opening}))
         r = c.getresponse()
         data = r.read()
         c.close()
@@ -224,12 +261,24 @@ def online(box, report):
                 lines, date = upload("takeoff.csv", f.read()), "2025-03-10"
             asked = [dict({k: x[k] for k in ("row_id", "description", "unit", "quantity")}, file_amount=x.get("amount"),
                           file_unit_price=x.get("unit_price")) for x in lines]
-            amounts = {x["row_id"]: x.get("import_amount")
-                       for x in ask("POST", "/api/classify", {"bid_date": date, "lines": asked})[1]["lines"]}
-            while (match := ask("POST", "/api/match", {"bid_date": date, "lines": asked})[1])["state"] == "reading":
-                time.sleep(0.2)
-            report("the lines of a file are matched (%d of %d, %s)" % (match["ready"], match["total"], match["state"]),
-                   match["state"] == "ready")
+
+            def matched(opening):
+                """What the page does in one opening: (the matching when it is done, the owner-set amounts, questions sent)"""
+                before = stand_in.asked
+                amounts = {x["row_id"]: x.get("import_amount") for x in ask(
+                    "POST", "/api/classify", {"bid_date": date, "lines": asked}, opening=opening)[1]["lines"]}
+                while (match := ask("POST", "/api/match", {"bid_date": date, "lines": asked},
+                                    opening=opening)[1])["state"] == "reading":
+                    time.sleep(0.2)
+                return match, amounts, stand_in.asked - before
+            match, amounts, sent = matched("check-one")
+            report("the lines of a file are matched (%d of %d, %s; %d questions to DeepSeek)"
+                   % (match["ready"], match["total"], match["state"], sent), match["state"] == "ready" and sent > 0)
+            again, _, sent_again = matched("check-one")
+            report("the same opening of the page does not ask again (%d questions)" % sent_again,
+                   again["state"] == "ready" and sent_again == 0)
+            other, _, sent_other = matched("check-two")
+            report("another opening asks again (%d questions)" % sent_other, other["state"] == "ready" and sent_other == sent)
             request = {"n_bidders": 5, "bid_date": date, "owner": "", "work_type": "", "items": [
                 {"row_id": x["row_id"], "item_no": x["item_no"], "description": x["description"], "unit": x["unit"],
                  "quantity": x["quantity"], "amount": amounts[x["row_id"]]} for x in lines]}
@@ -238,6 +287,10 @@ def online(box, report):
                 expected = json.load(f)
             report("its estimate is the known answer (P50 %s)" % "{:,.2f}".format(result["headline"]["p50"]), all(
                 math.isclose(result["headline"][k.lower()], expected[k], rel_tol=1e-9) for k in ("P50", "P70", "P80")))
+            priced = lambda r: sum(x["status"] == "priced" for x in r["lines"])
+            unmatched = ask("POST", "/api/estimate", request, opening="check-three")[1]
+            report("an opening that has not matched its lines has none of the others' answers (%d of %d lines priced, not %d)"
+                   % (priced(unmatched), len(lines), priced(result)), priced(unmatched) < priced(result))
             for kind, start in (("xlsx", b"PK"), ("pdf", b"%PDF")):
                 r, body = ask("POST", "/api/worksheet/export/" + kind, {"result": result, "request": request, "worksheet": {
                     "project_name": "Check", "contingency_pct": 10,
@@ -249,6 +302,7 @@ def online(box, report):
         finally:
             page.terminate()
             page.wait(20)
+            stand_in.server.shutdown()
 
 
 def md5_of_manifest():

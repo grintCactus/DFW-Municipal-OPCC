@@ -16,7 +16,7 @@ services:
     container_name: dfw-opcc
     init: true
     restart: unless-stopped
-    # the owner of ../secrets and ../state on the server (setup.sh writes it into .env): nobody else can read the two secrets
+    # the owner of ../secrets on the server (setup.sh writes it into .env): nobody else can read the two secrets
     user: ${APP_USER:?run setup.sh}
     environment:
       BIDEST_PUBLIC: "1"
@@ -28,10 +28,9 @@ services:
       HOME: /tmp
       DEMO_ACCESS_CODE_FILE: /run/secrets/access_code
       DEEPSEEK_API_KEY_FILE: /run/secrets/deepseek_api_key
+    # the page writes nothing on the disk: what DeepSeek answers is kept for one opening of the page, in memory
     volumes:
       - ../secrets:/run/secrets:ro
-      # the answers of DeepSeek: the one thing that the page writes
-      - ../state:/app/web/.local
     read_only: true
     tmpfs:
       - /tmp:size=512m,mode=1777

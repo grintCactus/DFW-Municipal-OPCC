@@ -144,8 +144,8 @@ class Matching(City):
         """The last answers come in while the lines of a reply are being looked up."""
         look, seen, m = ENG.city._matched, [], ENG.tab.same_item
 
-        def late(ln, date):
-            out = look(ln, date)
+        def late(ln, date, matching):
+            out = look(ln, date, matching)
             seen.append(out[1])
             if len(seen) == len(CREEK):
                 m.prepare(seen)
@@ -214,6 +214,89 @@ class Matching(City):
         for lines in (None, "abc", [1, 2], {"a": 1}, []):
             r = match(lines)
             self.assertEqual((r["state"], r["lines"]), ("ready", []), lines)
+
+
+# ===========================================================================
+class Openings(City):
+    """Each opening of the page keeps what DeepSeek answered for itself, in memory only (the owner, 2026-12-17)."""
+
+    def ask(self, path, body, opening, header="X-Opening"):
+        st, ct, out, _ = app.dispatch("POST", path, {"Content-Type": "application/json", header: opening}, json.dumps(body).encode())
+        self.assertEqual(st, 200, out[:300])
+        return json.loads(out)
+
+    def read(self, opening, items=CREEK, header="X-Opening"):
+        """/api/match from this opening until its lines are read. The number of questions that were asked meanwhile."""
+        n, end = len(self.model.asked), time.time() + 60
+        while (r := self.ask("/api/match", {"lines": items, "bid_date": PAST}, opening, header))["state"] == "reading":
+            self.assertLess(time.time(), end)
+            time.sleep(0.01)
+        self.assertEqual(r["state"], "ready")
+        return len(self.model.asked) - n
+
+    def test_a_line_is_asked_once_in_an_opening_and_again_in_another(self):
+        first = self.read("one")
+        self.assertGreater(first, 0)
+        self.assertEqual(self.read("one", header="x-opening"), 0)         # the same opening asks nothing again
+        self.assertEqual(self.read("two"), first)                          # another one asks again
+        self.assertEqual(self.read("one"), 0)
+        self.assertEqual(len(ENG.tab.same_item.answers), 0)                # and the tables' own matching has none of it
+
+    def test_an_opening_does_not_see_what_another_has_read(self):
+        self.read("one")
+        by = {x["row_id"]: x for x in self.ask("/api/classify", {"lines": CREEK, "bid_date": PAST}, "two")["lines"]}
+        self.assertEqual(by["r7"]["same_item"], {"state": "unread", "projects": 0, "complete": False})
+        status = lambda opening: {x["row_id"]: x["status"] for x in self.ask("/api/estimate", request(), opening)["lines"]}
+        self.assertEqual((status("one")["r7"], status("two")["r7"]), ("priced", "unpriced"))
+        refs = self.ask("/api/references", {"request": request(), "row_id": "r7"}, "one")
+        self.assertEqual((refs["status"], len(refs["references"]) > 0), ("priced", True))
+
+    def test_the_answers_stay_in_memory(self):
+        self.read("one")
+        answers = ENG.city.openings.get("one", ENG.tab.same_item).matching.answers
+        self.assertGreater(len(answers), 0)
+        self.assertIsNone(answers.path)
+
+    def test_a_request_without_a_number_or_with_another_text_uses_the_tables_own_matching(self):
+        for number in ("", None, "x" * 65, "a b", "../x", "é"):
+            with ENG.opening(number):
+                self.assertIs(ENG.city.matching, ENG.tab.same_item, number)
+        self.assertEqual(len(ENG.city.openings), 0)
+        with ENG.opening("ok-1_A"):
+            self.assertIsNot(ENG.city.matching, ENG.tab.same_item)
+            with ENG.opening(""):
+                self.assertIs(ENG.city.matching, ENG.tab.same_item)
+            self.assertIs(ENG.city.matching, ENG.city.openings.get("ok-1_A", ENG.tab.same_item).matching)
+        self.assertIs(ENG.city.matching, ENG.tab.same_item)
+
+    def test_an_opening_is_forgotten_after_a_day_without_a_request(self):
+        now, base = [0.0], ENG.tab.same_item
+        openings = city_engine.Openings(lambda: now[0])
+        one, two = openings.get("one", base), openings.get("two", base)
+        now[0] = city_engine.KEEP / 2
+        self.assertIs(openings.get("two", base), two)
+        now[0] = city_engine.KEEP + 1
+        openings.get("three", base)
+        self.assertEqual(len(openings), 2)
+        self.assertIs(openings.get("two", base), two)
+        self.assertIsNot(openings.get("one", base), one)                   # one starts anew
+
+    def test_too_many_openings_the_one_used_longest_ago_goes(self):
+        base = ENG.tab.same_item
+        openings = city_engine.Openings()
+        with mock.patch.object(city_engine, "MOST", 2):
+            a, b = openings.get("a", base), openings.get("b", base)
+            openings.get("a", base)
+            openings.get("c", base)
+            self.assertEqual(len(openings), 2)
+            self.assertIs(openings.get("a", base), a)
+            self.assertIsNot(openings.get("b", base), b)
+
+    def test_new_tables_start_every_opening_anew(self):
+        openings = city_engine.Openings()
+        one = openings.get("one", ENG.tab.same_item)
+        other = ENG.tab.same_item.opening(Answers())
+        self.assertIsNot(openings.get("one", other).base, one.base)
 
 
 # ===========================================================================

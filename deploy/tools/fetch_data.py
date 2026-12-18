@@ -6,7 +6,9 @@
 
   data/clean/                              the bid prices, the library of same items, the vectors, the public page of each letting
   data/test_holdout/                       the locked test set: public projects that no price is made from
-  web/.local/same_item_answers.jsonl       what DeepSeek answered about the public lines, added to the answers that are there
+  data/llm_labels/deepseek_answers_release/answers.jsonl
+                                           what DeepSeek answered about the public lines, for tests/back_test.py (the page
+                                           keeps answers for one opening only and reads none of them)
 
 The file has to match the SHA-256 in deploy/data_bundle.json. Without --replace it stops where one of the files is there already: the
 tables of the computer on which they were built hold more than these.
@@ -24,8 +26,8 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WHAT = os.path.join("deploy", "data_bundle.json")
 ADDRESS = "https://github.com/grintCactus/DFW-Municipal-OPCC/releases/download/%s/%s"
-ANSWERS = "answers.jsonl"                                   # of the file: added to the page's own answers, not unpacked
-OWN_ANSWERS = os.path.join("web", ".local", "same_item_answers.jsonl")
+ANSWERS = "answers.jsonl"                                   # of the file: put where the back-test reads stored answers
+STORED = os.path.join("data", "llm_labels", "deepseek_answers_release", ANSWERS)
 
 
 def download(address, out):
@@ -38,25 +40,6 @@ def download(address, out):
             f.write(block)
 
 
-def add_answers(new, path):
-    """Adds the answers that are not there yet. The number added."""
-    key = lambda line: tuple(json.loads(line)[k] for k in ("kind", "prompt", "question"))
-    have, own = set(), ""
-    if os.path.exists(path):
-        with open(path, encoding="utf-8") as f:
-            own = f.read()
-    for line in own.split("\n"):
-        try:
-            have.add(key(line))
-        except ValueError:                                  # the end, or a line that was cut off when the page ended
-            pass
-    add = [line for line in new if key(line) not in have]
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "a", encoding="utf-8") as f:
-        f.write("\n" * (own != "" and not own.endswith("\n")) + "".join(add))
-    return len(add)
-
-
 def unpack(file, what, root=ROOT, replace=False):
     """Checks the file and puts its content into the checkout. Returns a sentence for each part."""
     with open(file, "rb") as f:
@@ -64,13 +47,17 @@ def unpack(file, what, root=ROOT, replace=False):
             sys.exit("STOP: the file is not the one that %s names; nothing was unpacked" % WHAT)
     with tarfile.open(file) as t:
         tables = [m for m in t.getmembers() if m.isfile() and m.name != ANSWERS]
-        there = [m.name for m in tables if os.path.exists(os.path.join(root, m.name))]
+        names = [m.name for m in tables] + [STORED]
+        there = [name for name in names if os.path.exists(os.path.join(root, name))]
         if there and not replace:
             sys.exit("STOP: %d of the %d files are there already (%s ...). Nothing was changed; --replace writes over them"
-                     % (len(there), len(tables), there[0]))
+                     % (len(there), len(names), there[0]))
         t.extractall(root, members=tables, filter="data")
-        added = add_answers((line.decode("utf-8") for line in t.extractfile(ANSWERS)), os.path.join(root, OWN_ANSWERS))
-    return ["%d files" % len(tables), "%d answers of DeepSeek" % added]
+        answers = t.extractfile(ANSWERS).read()
+    os.makedirs(os.path.dirname(os.path.join(root, STORED)), exist_ok=True)
+    with open(os.path.join(root, STORED), "wb") as f:
+        f.write(answers)
+    return ["%d files" % len(tables), "%d answers of DeepSeek" % answers.count(b"\n")]
 
 
 def main():

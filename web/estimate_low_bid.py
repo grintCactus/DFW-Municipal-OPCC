@@ -4,6 +4,9 @@
   read_lines(tab, items, date)                 has DeepSeek compare the lines that it has not compared yet
   estimate(tab, items, n_bidders, date)        the price of every line and the expected low bid: P50, P70, P80
 
+What DeepSeek answers is kept in memory while the program runs, and nowhere else. The page keeps it for each opening of its own
+(web/city_engine.py) and hands that matching to estimate().
+
 A line is priced from the earlier city bids of the same item and from nothing else. Same-Item Matching (same_item_matching/) finds
 them, city_line_price.py makes one price of them, and city_estimate.py adds up the schedule. This module hands them the bids
 (city_bids.py), the price index of the cities, and the numbers that stand fixed (fixed_numbers.py): the competition discount and
@@ -119,7 +122,7 @@ class Tables:
             return None, "the vectors of the public wordings are missing: run deploy/tools/fetch_data.py"
         history = city_history.CityHistory([(q.project, q.wording, q.unit, q.price, q.quantity, q.year) for q in self.quotes],
                                            self.dates)
-        return matching.SameItemMatching(wordings, history, vectors, deepseek.DeepSeek(), deepseek.Answers()), ""
+        return matching.SameItemMatching(wordings, history, vectors, deepseek.DeepSeek(), deepseek.Answers(None)), ""
 
 
 def today():
@@ -132,13 +135,14 @@ def read_lines(tab, items, date=None, progress=None):
     return len(tab.same_item.prepare(city_estimate.lines_of(tab.same_item, items, date or today()), progress)) if tab.same_item else 0
 
 
-def estimate(tab, items, n_bidders, date=None, discount_f=None):
+def estimate(tab, items, n_bidders, date=None, discount_f=None, matching=None):
     """items: see city_estimate.estimate(). date: the bid date; today without one. discount_f: expected_discount(), when the
-    number of bidders is not known and n_bidders only a guess."""
+    number of bidders is not known and n_bidders only a guess. matching: the one of an opening of the page; tab.same_item without."""
     date, d = date or today(), discount(n_bidders)
     if discount_f is not None:
         d = dict(d, f=discount_f, expected=True, extrapolated=False)
-    return city_estimate.estimate(items, date, tab.same_item, tab.index.factors(date), d, tab.same_item_missing)
+    matching = tab.same_item if matching is None else matching
+    return city_estimate.estimate(items, date, matching, tab.index.factors(date), d, tab.same_item_missing)
 
 
 # ---- the command line --------------------------------------------------------------------------------------------------------
@@ -165,11 +169,14 @@ def read_schedule(path):
     return out
 
 
-def run_schedule(path, n_bidders=4, date=None):
-    """Prices a schedule and prints how every number came about."""
+def run_schedule(path, n_bidders=4, date=None, answers=None):
+    """Prices a schedule and prints how every number came about. answers: a deepseek.Answers to start from (the known-answer check
+    gives the ones stored beside its schedule); without, DeepSeek is asked about every line that it has to read."""
     items, tab = read_schedule(path), Tables()
     if tab.missing:
         sys.exit("missing: %s (deploy/tools/fetch_data.py gets it)" % tab.missing)
+    if answers is not None and tab.same_item is not None:
+        tab.same_item.answers = answers
     read_lines(tab, items, date, lambda done, n: print("same-item matching: %d of %d lines read" % (done, n), file=sys.stderr))
     r = estimate(tab, items, n_bidders, date)
     money = lambda v: "{:,.2f}".format(v) if v else "-"

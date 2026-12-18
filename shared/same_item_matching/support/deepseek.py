@@ -1,4 +1,4 @@
-"""Asks DeepSeek the two questions of Same-Item Matching, and keeps the answers on this computer.
+"""Asks DeepSeek the two questions of Same-Item Matching.
 
   judge        one new line with its candidates (same_item_judge_prompt.txt)
   attributes   one wording's attributes (attribute_check_prompt.txt)
@@ -8,14 +8,18 @@ reply takes one to three seconds. What is sent is the description and the unit o
 with: no quantity, no price, no name of a project or a file.
 The key is the owner's: DEEPSEEK_API_KEY, the file that DEEPSEEK_API_KEY_FILE names (the server) or, where neither is set, the
 Keychain of this Mac (service "deepseek-api-key"). It goes into the header of a request and nowhere else.
-Answers keeps every reply in web/.local/same_item_answers.jsonl (never versioned), by the MD5 of the model with its prompt and of
-the question, so the same line is never sent twice and a price does not change between two runs.
+Answers holds the replies by the MD5 of the model with its prompt and of the question. The page keeps them for one opening only, in
+memory (web/city_engine.py; the owner's decision of 2026-12-17): a line is not sent twice while the page stays open, and a page that
+is opened again asks again. The known-answer checks and the back-test read stored answers from a file.
+DEEPSEEK_URL can send the questions to a stand-in on this computer instead, as the package check does: an address on 127.0.0.1 or
+localhost, nothing else.
 """
 import functools
 import hashlib
 import json
 import os
 import random
+import re
 import ssl
 import subprocess
 import sys
@@ -31,8 +35,7 @@ URL, MODEL, KEYCHAIN = "https://api.deepseek.com/chat/completions", "deepseek-fl
 #: kind of question: (what is sent before it, temperature, longest reply in tokens), as in the tests (docs/METHOD.md, section 2.25)
 KINDS = {"judge": (same_item_judge.prompt()[0], 0.1, 4000), "attributes": (attribute_check.prompt(), 0, 220)}
 AT_ONCE, TRIES, TIMEOUT = 100, 4, 30              # requests at once, tries for a question, seconds without a sign of the server
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-ANSWERS = os.path.join(ROOT, "web", ".local", "same_item_answers.jsonl")
+STAND_IN = re.compile(r"http://(127\.0\.0\.1|localhost):\d+/")    # the only addresses that DEEPSEEK_URL may give
 
 
 class ModelError(RuntimeError):
@@ -44,9 +47,9 @@ def _md5(text):
 
 
 class Answers:
-    """(kind, question) -> the model's reply. path None: kept in memory only."""
+    """(kind, question) -> the model's reply, in memory. path: a file that they are read from and that a new reply is added to."""
 
-    def __init__(self, path=ANSWERS):
+    def __init__(self, path=None):
         self.path, self._replies = path, {}
         self._prompt = {kind: _md5(MODEL + "\n" + before) for kind, (before, _, _) in KINDS.items()}
         if path and os.path.exists(path):
@@ -80,6 +83,11 @@ class Answers:
 
 
 class DeepSeek:
+    @functools.cached_property
+    def _address(self):
+        url = os.environ.get("DEEPSEEK_URL", "")
+        return url if STAND_IN.match(url) else URL
+
     @functools.cached_property
     def _key(self):
         key = local_config.secret("DEEPSEEK_API_KEY")
@@ -125,7 +133,7 @@ class DeepSeek:
         for wait in range(TRIES):
             if wait:
                 time.sleep(2 ** (wait - 1) * (0.5 + random.random()))
-            request = urllib.request.Request(URL, body, {"Content-Type": "application/json"})
+            request = urllib.request.Request(self._address, body, {"Content-Type": "application/json"})
             request.add_unredirected_header("Authorization", "Bearer " + self._key)
             try:
                 with urllib.request.urlopen(request, timeout=TIMEOUT, context=self._certificates) as r:

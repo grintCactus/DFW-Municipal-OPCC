@@ -90,8 +90,10 @@ class LockedSet(unittest.TestCase):
         self.log = os.path.join(folder.name, "log.csv")
         table = panel(folder.name, job("open") + job("locked", source_set="public_test"))
         self.tables = mock.Mock(missing="", quotes=read(job("open"))[0], dates={"open": "2024-03-05"})
+        self.stored = os.path.join(folder.name, "llm_labels")
         for target, name, value in ((B, "LOCKED", os.path.join(folder.name, "no file")), (B.city_bids, "PANEL", table), (B, "LOG", self.log),
-                                    (B.estimate_low_bid, "Tables", lambda: self.tables), (B, "open_questions", lambda tab, some: self.open)):
+                                    (B.estimate_low_bid, "Tables", lambda: self.tables), (B, "open_questions", lambda tab, some: self.open),
+                                    (B, "STORED", self.stored)):
             patch = mock.patch.object(target, name, value)
             patch.start()
             self.addCleanup(patch.stop)
@@ -110,14 +112,29 @@ class LockedSet(unittest.TestCase):
         with open(self.log, encoding="utf-8", newline="") as f:
             return [(r["action"], r["decision_registered_in"]) for r in csv.DictReader(f)]
 
-    def test_the_answers_of_a_file_take_the_place_of_the_page_s_own(self):
+    def stored_answer(self, folder, reply):
+        B.deepseek.Answers(os.path.join(self.stored, folder, "answers.jsonl")).update({("judge", "a question"): reply})
+
+    def test_the_stored_answers_are_read_in_the_order_of_their_names(self):
+        self.stored_answer("deepseek_answers_b", "1|N")
+        self.stored_answer("deepseek_answers_a", "1|S")
+        self.stored_answer("other_answers", "2|S")
+        self.run_()
+        answers = self.tables.same_item.answers
+        self.assertEqual((len(answers), answers.get(("judge", "a question")), answers.path), (1, "1|S", None))
+
+    def test_the_answers_of_a_file_take_the_place_of_the_stored_ones(self):
+        self.stored_answer("deepseek_answers_a", "1|N")
         file = os.path.join(os.path.dirname(self.log), "answers.jsonl")
         B.deepseek.Answers(file).update({("judge", "a question"): "1|S"})
         self.run_("--answers", file)
         answers = self.tables.same_item.answers
         self.assertEqual((len(answers), answers.get(("judge", "a question")), answers.path), (1, "1|S", None))
-        with self.assertRaises(SystemExit):
-            self.run_("--answers", file, "--ask")
+
+    def test_what_it_is_asked_is_kept_with_the_stored_answers(self):
+        self.run_("--ask")
+        self.assertEqual(self.tables.same_item.answers.path, os.path.join(self.stored, B.ASKED, "answers.jsonl"))
+        self.assertTrue(B.ASKED.startswith("deepseek_answers_"))
 
     def test_an_ordinary_run_does_not_see_it(self):
         self.run_()

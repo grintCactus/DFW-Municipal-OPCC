@@ -12,9 +12,9 @@ production estimator's own entry point must give identical totals.
    Owner-set amounts come from --amount (by item number) or, as in the page,
    from the file's amount / unit-price column on allowance lines.
    Before that it asks POST /api/match until every line has been read, as
-   the page does: DeepSeek compares the lines it has not compared before
-   (some seconds; the description and unit of a line are sent). Without a
-   key only the lines compared earlier have a price, on both paths.
+   the page does: DeepSeek compares the lines (some seconds; the description
+   and unit of a line are sent). Without a key only the lines answered below
+   have a price, on both paths.
 2. Production path: writes the same lines, with the unit and desc_norm the UI
    reported and the same owner-set amounts (amount + owner_fixed=yes, as
    run_schedule reads them), to a schedule CSV in a temporary directory and
@@ -22,6 +22,12 @@ production estimator's own entry point must give identical totals.
    (`estimate_low_bid.py --schedule`), which loads its own tables.
 3. Compares P50, trial P70, the retained P80 baseline, the total before the
    competition discount, the owner-set money and every line's price exactly.
+
+Both paths use the same answers of DeepSeek. Those stored for the takeoff
+stand beside it, in a file of the same name ending in .answers.jsonl (the
+fixture's: tests/fixtures/takeoff_public_creek_bank.answers.jsonl). They are
+read first; DeepSeek is asked only what they do not answer, and its replies
+are added to that file. Without such a file the answers stay in memory.
 
 A job whose own bids are already in the price history is a wiring check,
 not an accuracy test. Nothing is written into the repository; the takeoff
@@ -43,6 +49,7 @@ import time
 import urllib.request
 
 import folders  # noqa: F401 (puts web/, shared/ and data_intake/ on the path)
+from same_item_matching.support import deepseek
 
 
 def _post(base, path, body, ctype="application/json"):
@@ -61,9 +68,18 @@ def _multipart(name, data):
             "multipart/form-data; boundary=%s" % boundary)
 
 
-def ui_path(path, n, bid_date, owner, work_type, amounts=None):
+def stored_answers(takeoff):
+    """DeepSeek's answers about this takeoff: from the file beside it
+    (NAME.answers.jsonl), which new ones are added to, or in memory only."""
+    path = os.path.splitext(takeoff)[0] + ".answers.jsonl"
+    return deepseek.Answers(path if os.path.exists(path) else None)
+
+
+def ui_path(path, n, bid_date, owner, work_type, amounts=None, answers=None):
     """(result, lines, classification, owner-set amounts by row id) through
-    the HTTP API. `amounts`: {item_no: amount}."""
+    the HTTP API. `amounts`: {item_no: amount}. `answers`: what DeepSeek has
+    answered (stored_answers); its requests send no opening of the page, so
+    they use the tables' own matching, which takes these."""
     amounts = amounts or {}
     import app
     srv = app.make_server("127.0.0.1", 0)
@@ -72,6 +88,9 @@ def ui_path(path, n, bid_date, owner, work_type, amounts=None):
     th.start()
     try:
         app.ENGINE.load()
+        if answers is not None and app.ENGINE.tab.same_item is not None:
+            app.ENGINE.tab.same_item.answers = answers
+            app.ENGINE.tab.same_item._found.clear()
         with open(path, "rb") as fh:
             body, ctype = _multipart("takeoff" + os.path.splitext(path)[1],
                                      fh.read())
@@ -116,10 +135,10 @@ def ui_path(path, n, bid_date, owner, work_type, amounts=None):
         srv.server_close()
 
 
-def production_path(lines, cls, n, bid_date, amounts=None):
+def production_path(lines, cls, n, bid_date, amounts=None, answers=None):
     """run_schedule() on a schedule CSV holding the same lines and the same
     owner-set amounts ({row_id: amount}, written as amount +
-    owner_fixed=yes)."""
+    owner_fixed=yes), with the same answers of DeepSeek as the UI path."""
     amounts = amounts or {}
     import upstream
     E = upstream.estimator
@@ -140,7 +159,7 @@ def production_path(lines, cls, n, bid_date, amounts=None):
                             "yes" if amounts.get(l["row_id"]) else ""])
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            r = E.run_schedule(sched, n, bid_date)
+            r = E.run_schedule(sched, n, bid_date, answers)
         return r, out.getvalue()
     finally:
         try:
@@ -169,10 +188,13 @@ def main(argv=None):
         k, _, v = x.partition("=")
         amounts[k.strip()] = float(v.replace(",", ""))
     t0 = time.time()
+    answers = stored_answers(a.takeoff)
+    before = len(answers)
     res, lines, cls, amt = ui_path(a.takeoff, a.bidders, a.bid_date, a.owner,
-                                   a.work_type, amounts)
+                                   a.work_type, amounts, answers)
     t1 = time.time()
-    r, printout = production_path(lines, cls, a.bidders, a.bid_date, amt)
+    r, printout = production_path(lines, cls, a.bidders, a.bid_date, amt,
+                                  answers)
     t2 = time.time()
 
     pairs = [
@@ -192,6 +214,9 @@ def main(argv=None):
                                            len(lines)))
     print("inputs      : %d bidders, bid date %s, owner %r, work type %r"
           % (a.bidders, a.bid_date, a.owner, a.work_type))
+    print("DeepSeek    : %d answers stored%s, %d asked now" % (
+        before, " in " + os.path.basename(answers.path) if answers.path
+        else "", len(answers) - before))
     print("owner-set   : %s" % (", ".join(
         "%s = %s" % (l["item_no"], "{:,.2f}".format(amt[l["row_id"]]))
         for l in lines if l["row_id"] in amt) or "none"))

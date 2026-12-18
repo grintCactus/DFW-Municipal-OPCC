@@ -11,7 +11,8 @@
       semantic_desc_*         the vectors of the public wordings
       source_links.json       the public page of each letting
   models/                the small text model (its SHA-256 is checked)
-  known_answer/          a public schedule, what DeepSeek answered about it, and the P50, P70 and P80 that have to come out
+  known_answer/          a public schedule, what DeepSeek answered about it (the answers stored beside it in tests/fixtures/),
+                         and the P50, P70 and P80 that have to come out
   MANIFEST.json          the commit, the rows of each table and the MD5 of every file
 
 The private test set and the locked public test set never go in. A public text that holds one of the private patterns of this
@@ -44,11 +45,12 @@ import fetch_model  # noqa: E402
 import lettings  # noqa: E402
 import scan_public  # noqa: E402
 import semantic_embed  # noqa: E402
-from same_item_matching.support import deepseek, library  # noqa: E402
+from same_item_matching.support import library  # noqa: E402
 
 PACKAGE = os.path.join(REPO, "deploy", "dfw_package")
 CLEAN = os.path.join(REPO, "data", "clean")
 SCHEDULE = os.path.join(REPO, "tests", "fixtures", "takeoff_public_creek_bank.csv")
+ANSWERS = os.path.splitext(SCHEDULE)[0] + ".answers.jsonl"      # what DeepSeek answered about it (tests/integration_check.py)
 COLUMNS = tuple(dict.fromkeys(city_bids.COLUMNS + lettings.COLS))       # of the bid prices: what the page reads
 NUMBERS = ("bid_date", "year", "quantity", "unit_price")       # never rewritten; a pattern in one of them stops the build
 CONTACT = re.compile(r"\bcontact\b|[\w.+-]+@(?=[\w-]+\.)|(?<![\d.$,-])\(?\d{3}\)?[-. ]{1,2}\d{3}[-. ]\d{4}(?![\d-])", re.I)
@@ -234,7 +236,7 @@ def main(commit="HEAD"):
     rows["source_links.json"] = links(os.path.join(data, "source_links.json"), files, neutral)
     text_model(os.path.join(new, "models", fetch_model.NAME))
     shutil.copyfile(SCHEDULE, os.path.join(new, "known_answer", "schedule.csv"))
-    known = subprocess.run([sys.executable, "-B", os.path.join("known_answer", "check.py"), "write", deepseek.ANSWERS], cwd=new,
+    known = subprocess.run([sys.executable, "-B", os.path.join("known_answer", "check.py"), "write", ANSWERS], cwd=new,
                            env=dict(os.environ, DEEPSEEK_API_KEY=""), capture_output=True, text=True)
     if known.returncode:
         sys.exit("STOP: the known answer: %s" % known.stderr.strip()[-400:])

@@ -33,7 +33,7 @@ None of the three asks DeepSeek, except for one question at the end of the last,
 
 **The package** holds the programs, the rows of public city bid tabulations with the columns that the page reads, the library of same items, the vectors of the public wordings, the public page of each letting, and the text model. It is cut from the working copy's tables, which also hold a private test set and the locked public test set: their rows never go in, and a wording of the library that stands in no public row stops the build (`tests/test_deploy.py`). A public text that holds a private pattern of the owner's computer gets a neutral word in its place, the same one everywhere.
 
-**The check** prices public lettings here and in the package and compares every number and text, then opens the package as the online page and goes through a visit. On a Mac the package is shut in meanwhile: it cannot read the checkout or reach the internet, and it can write nothing but its own answers. `upload.sh` refuses a package that has not passed.
+**The check** prices public lettings here and in the package and compares every number and text, then opens the package as the online page and goes through a visit, in which a stand-in on this computer answers for DeepSeek: one opening of the page asks once, another asks again. On a Mac the package is shut in meanwhile: it cannot read the checkout or reach the internet, and it can write nothing in its own folder. `upload.sh` refuses a package that has not passed.
 
 ## The data for another computer
 
@@ -43,7 +43,7 @@ The data file holds the tables of the package, DeepSeek's answers about the publ
 .venv/bin/python deploy/tools/build_data.py data-2026-12-17 data/llm_labels/deepseek_answers_*/answers.jsonl
 ```
 
-This writes `dfw_package_data/dfw-opcc-data-2026-12-17.tar.gz` and `data_bundle.json`, which names the file with its size and SHA-256. Commit `data_bundle.json`: `fetch_data.py` takes no other file. The page's own answers never go in, because they may belong to a line that somebody typed; the program refuses that file. After the owner's word the file goes into a release of the same name in the public repository.
+This writes `dfw_package_data/dfw-opcc-data-2026-12-17.tar.gz` and `data_bundle.json`, which names the file with its size and SHA-256. Commit `data_bundle.json`: `fetch_data.py` takes no other file. On another computer `fetch_data.py` puts the answers into `data/llm_labels/deepseek_answers_release/`, where the back-test reads them; the page reads none. The answers that the page kept in `web/.local/` until 2026-12-17 never go in, because they may belong to a line that somebody typed; the program refuses that folder. After the owner's word the file goes into a release of the same name in the public repository.
 
 ## On the server
 
@@ -53,11 +53,12 @@ This writes `dfw_package_data/dfw-opcc-data-2026-12-17.tar.gz` and `data_bundle.
 |---|---|
 | `package/`, `server/` | Sent by `upload.sh`. |
 | `secrets/` | Two files of the owner, readable by the owner's account only: `deepseek_api_key` and `access_code`. The owner writes them; no program here prints, copies or sends them. |
-| `state/` | The answers of DeepSeek, so that the same line is not asked and paid for twice. Only MD5 numbers of the questions are kept with them. |
+
+The page keeps DeepSeek's answers for each opening of the page, in memory only, and writes nothing on the disk. Until 2026-12-17 it kept them in `state/`, which the container no longer sees.
 
 `setup.sh` first looks whether version 1 answers, the two secrets are there and there is room. Then it builds the image, prices the known answer in it and puts one question to DeepSeek, and only then starts the new container in the place of the old one. The first time it adds the page's address to version 1's Caddy; the file before that is kept as `~/dfw-opcc/Caddyfile.before`, and it goes back when version 1 does not answer afterwards. It can be run again at any time.
 
-- **The container** has a read-only file system except for `state/`, `/tmp` in memory, no Linux capabilities, the owner's account instead of root, and at most 3 GB of memory. The page needs about 0.5 GB. No port is open to the internet: visitors come through Caddy, which brings the certificate.
+- **The container** has a read-only file system, `/tmp` in memory, no Linux capabilities, the owner's account instead of root, and at most 3 GB of memory. The page needs about 0.5 GB. No port is open to the internet: visitors come through Caddy, which brings the certificate.
 - **After a new key or access code** in `secrets/`: `cd ~/dfw-opcc/server && docker compose restart`.
 - **After an update of version 1** with its own scripts its Caddyfile is sent again, without this page's entry: run `./setup.sh <address>` again.
 - **Log:** `docker compose logs -f`. Visits: `docker exec opcc-caddy-1 cat /data/dfw-opcc-access.log`. **Stop:** `docker compose down` in `~/dfw-opcc/server` (never in version 1's folder).

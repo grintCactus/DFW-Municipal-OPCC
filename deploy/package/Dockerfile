@@ -39,9 +39,8 @@ COPY known_answer/ /app/known_answer/
 COPY shared/ /app/shared/
 COPY web/ /app/web/
 
-# The programs are compiled once here: the folder is read-only when the page runs. web/.local is where the answers of DeepSeek are
-# kept; the server puts a folder of its own there.
-RUN python -m compileall -q /app/shared /app/web && mkdir -p /app/web/.local
+# The programs are compiled once here: the folder is read-only when the page runs, and the page writes nothing on the disk.
+RUN python -m compileall -q /app/shared /app/web
 
 USER 1000
 

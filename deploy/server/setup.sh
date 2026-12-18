@@ -4,8 +4,8 @@
 #     cd ~/dfw-opcc/server && ./setup.sh <address of the page>
 #
 # What it changes:
-#   ~/dfw-opcc                 package/ and server/ (sent by upload.sh), state/ (the answers of DeepSeek), secrets/ (filled by the
-#                              owner: deepseek_api_key and access_code; nothing here prints or copies them)
+#   ~/dfw-opcc                 package/ and server/ (sent by upload.sh), secrets/ (filled by the owner: deepseek_api_key and
+#                              access_code; nothing here prints or copies them)
 #   the container dfw-opcc     built, tried with the known answer, and only then started in the place of the one that runs
 #   version 1's Caddyfile      one more site between two marks; the file before it is kept as ~/dfw-opcc/Caddyfile.before
 # Version 1's containers are not stopped, built or started again, and when version 1 does not answer afterwards, its Caddyfile goes
@@ -35,7 +35,6 @@ done
 [ "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -gt 3000000 ] || die "less than 3 GB of memory are free"
 
 # ---- the page
-mkdir -p "$BASE/state"
 printf 'APP_USER=%s:%s\n' "$(id -u)" "$(id -g)" > .env
 say "Building (some minutes the first time)"
 docker compose build --quiet

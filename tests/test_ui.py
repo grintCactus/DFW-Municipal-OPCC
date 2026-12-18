@@ -106,7 +106,7 @@ def read(items, bid_date="2026-03-02"):
     an estimate."""
     library()
     matching = ENG.tab.same_item
-    lines = [ENG.city._matched(it, bid_date)[1] for it in items]
+    lines = [ENG.city._matched(it, bid_date, matching)[1] for it in items]
     while matching.step(matching.waiting(lines)):
         pass
 
@@ -1226,6 +1226,15 @@ class ReloadNotice(unittest.TestCase):
         self.assertIn("w.src = pk.v === 'model_' + worksheetBasis() ? 'model' : pk.v;", js)
         self.assertIn("} else if (w.src === 'model_p50' || w.src === 'model_p70') {", js)
         self.assertIn("function otherModelNote(r)", js)
+
+    def test_every_request_of_the_page_names_its_opening(self):
+        # owner, 2026-12-17: what DeepSeek answers is kept for one opening of the page only
+        js = open(os.path.join(WEB, "static", "app.js"), encoding="utf-8").read()
+        self.assertIn("opts.headers = Object.assign({ 'X-Opening': OPENING }, opts.headers);", js)
+        self.assertEqual(js.count("fetch("), js.count("'X-Opening'"))       # the other request (the export) sends it too
+        opening = js[js.index("const OPENING"):js.index("async function api(")]
+        self.assertNotRegex(opening, r"Storage|cookie")                      # in the page's memory only
+        self.assertIn("if (!(await stillMatched())) return;", js)
 
     def test_page_reads_the_stamp_and_offers_a_reload(self):
         js = open(os.path.join(WEB, "static", "app.js"), encoding="utf-8").read()

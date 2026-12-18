@@ -3,8 +3,8 @@
     .venv/bin/python deploy/tools/build_data.py NAME ANSWERS [ANSWERS ...]
 
 NAME is the name of the release, for example data-2026-12-17. ANSWERS are files with DeepSeek's answers about public lines, in the
-form of same_item_matching/support/deepseek.py. Never the page's own file in web/.local/: it may also hold an answer about a line
-that somebody typed there.
+form of same_item_matching/support/deepseek.py. Never a file of web/.local/: the page kept its answers there until 2026-12-17, and
+they may hold an answer about a line that somebody typed.
 
   data/clean/            the tables of the server's package (build_package.py), which has to have passed its check: public rows only
   data/test_holdout/     the locked test set: its README, the list of its files, and locked_projects.csv, its rows in the same columns
@@ -37,9 +37,10 @@ import build_package  # noqa: E402
 import city_bids  # noqa: E402
 import fetch_data  # noqa: E402
 import scan_public  # noqa: E402
-from same_item_matching.support import deepseek, library  # noqa: E402
+from same_item_matching.support import library  # noqa: E402
 
 CLEAN = os.path.join(build_package.PACKAGE, "data", "clean")
+PAGE = os.path.join(REPO, "web", ".local")      # where the page kept what DeepSeek answered until 2026-12-17
 KNOWN = os.path.join(build_package.PACKAGE, "known_answer", "answers.jsonl")
 LOCKED = os.path.join("data", "test_holdout")
 OUT = build_package.PACKAGE + "_data"
@@ -77,8 +78,8 @@ def answers(files, out, neutral):
     md5 = lambda text: hashlib.md5(text.encode()).hexdigest()
     rows, anew = {}, {}
     for file in files:
-        if os.path.realpath(file) == os.path.realpath(deepseek.ANSWERS):
-            sys.exit("STOP: %s is the page's own file; it may hold an answer about a line that somebody typed" % file)
+        if os.path.realpath(file).startswith(os.path.realpath(PAGE) + os.sep):
+            sys.exit("STOP: %s is one of the page's own files; it may hold an answer about a line that somebody typed" % file)
         full = os.path.join(os.path.dirname(file), "questions.jsonl.gz")
         if os.path.exists(full):
             with gzip.open(full, "rt", encoding="utf-8") as f:

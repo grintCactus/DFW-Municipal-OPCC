@@ -75,6 +75,11 @@ nothing above changes without it.
 
 `dispatch()` is the whole API as a plain function, so the test suite calls
 it directly and also through a real socket.
+
+The page sends the random number of its opening with every request
+(X-Opening). What DeepSeek answers is kept for that opening only, in memory
+(web/city_engine.py, Openings); a request without one uses the tables' own
+matching, as a program on this computer does.
 """
 
 from __future__ import annotations
@@ -882,8 +887,11 @@ def dispatch(method: str, raw_path: str, headers=None, body: bytes = b"",
             st = 405 if path in known else 404
             return _json_reply(st, {"detail": "%s %s is not an API route"
                                               % (method, path)})
+        number = next((v for k, v in headers.items()
+                       if k.lower() == "x-opening"), "")
         try:
-            out = fn(Request(method, path, query, headers, body or b""))
+            with ENGINE.opening(number):
+                out = fn(Request(method, path, query, headers, body or b""))
         except ApiError as e:
             return _json_reply(e.status, dict(e.extra, detail=e.message))
         except Exception as e:  # noqa: BLE001

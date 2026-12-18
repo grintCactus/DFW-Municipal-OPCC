@@ -28,7 +28,7 @@ The estimator stays in charge. Every price can be changed, and the result goes o
 
 - **the bid prices:** 205,000 unit prices from 971 public bid tabulations of 2020 to 2026, with the public page that each came from (a person's name, telephone number or e-mail address printed with a bidder's name is left out);
 - **the library of same items:** what each of 33,499 public wordings is, and 22,682 pairs that a review found to be the same item;
-- **the language model's answers** about the lines of these projects, so that they can be priced again without asking it;
+- **the language model's answers** about the lines of these projects, so that the back-test can price them again without asking it;
 - **the locked test set:** the bid prices of 71 more public tabulations, drawn at random, from which no price is ever made.
 
 Without the data the page opens, but it gives no price.
@@ -109,7 +109,7 @@ security add-generic-password -a deepseek -s deepseek-api-key -w      # on a Mac
 read -rs DEEPSEEK_API_KEY && export DEEPSEEK_API_KEY                   # anywhere, for this window: paste the key, it is not shown
 ```
 
-Without a key the page gives no price for a line that it has not compared before. The tests and the back-test need none.
+Without a key the page gives no price for a line that DeepSeek has to compare. The page keeps DeepSeek's answers only while it stays open: opened again, it asks again. The tests and the back-test need no key.
 
 - Reading PDF takeoffs needs `pdftotext` (poppler), scanned ones Tesseract too (macOS: `brew install poppler tesseract`; Debian/Ubuntu: `apt-get install poppler-utils tesseract-ocr`).
 - The page has its own user manual. To put it on a server, see [`deploy/README.md`](deploy/README.md).
