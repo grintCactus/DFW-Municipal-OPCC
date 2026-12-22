@@ -4,12 +4,13 @@ A line is its normalised wording, its unit and its bid date. Only lettings dated
 
   1. An allowance or a lump sum is not matched (support/ignore_rule.py): a person prices it.
   2. The Candidate Search (candidate_search.py) takes 40 earlier wordings of the same unit.
-  3. A wording that no city has bid before is read by the Same-Item Judge (same_item_judge.py), a language model. What it marks
-     as the same item counts where the Attribute Check (attribute_check.py) agrees.
-  4. A wording that a city has bid before is its own first reference. When the references come from fewer than five earlier
-     projects, the Judge reads the candidates as well.
-  5. The Same-Item Graph (same_item_graph.py) brings in what is tied to these, except to a vague one (vague_item_rule.py).
+  3. The Same-Item Judge (same_item_judge.py), a language model, reads them. What it marks as the same item counts where the
+     Attribute Check (attribute_check.py) agrees.
+  4. A wording that a city has bid before is its own first reference, beside what the Judge finds among the 40 others.
+  5. The Same-Item Graph (same_item_graph.py) brings in those of the 40 that are tied to these, except to a vague one
+     (vague_item_rule.py).
 
+Every line goes this way, and all that is found is used: no number of earlier projects is enough to stop looking.
 No reference means that the line is not covered, and a person prices it: there is no forced price and no price of a similar kind of
 item. What the model finds for a line is used for that line only and is never written into the library.
 
@@ -30,7 +31,6 @@ from .attribute_check import question as attribute_question
 from .support.ignore_rule import ignored
 from .same_item_graph import references
 
-FEW = 5                               # projects: below this the Judge also reads a wording that was bid before
 LONGEST = same_item_judge.LONGEST
 NEAREST = 2000                        # labelled wordings looked through for the nearest one
 
@@ -97,15 +97,11 @@ class SameItemMatching:
         return candidate_search.candidates(line.wording, earlier, self.library.label, self._own_label(line.wording))
 
     def _listed(self, line):
-        """(a city has bid this wording before, the candidates with the wording itself first, the candidates without it)"""
+        """(a city has bid this wording before, the candidates: the other wordings that are most like it)"""
         if line not in self._lists:
             earlier = self._earlier(line)
-            own = line.wording in earlier
-            first = self._candidates(line, earlier) if earlier else []
-            if own:
-                others = self._candidates(line, [w for w in earlier if w != line.wording])
-                first = [line.wording, *(w for w in first if w != line.wording)]
-            self._lists[line] = own, first, others if own else first
+            others = [w for w in earlier if w != line.wording]
+            self._lists[line] = line.wording in earlier, self._candidates(line, others) if others else []
         return self._lists[line]
 
     # ---- the steps -------------------------------------------------------------------------------------------------
@@ -125,30 +121,21 @@ class SameItemMatching:
         why = ignored(line.text, line.unit)
         if why:
             return Found("ignored", [], why, True), []
-        own, listed, others = self._listed(line) if line.wording else (False, [], [])
-        if not listed:
+        own, others = self._listed(line) if line.wording else (False, [])
+        if not (own or others):
             return Found("none", [], "", True), []
         open_, mine = [], self._stated(line)
         if mine is None:
             open_.append(("attributes", self._attribute_question(line)))
         same = lambda w: agrees(mine, self._stated_public(w))
-        text = self.library.text
-        use = lambda starts, listed: references(line.text, line.unit, starts, listed, self.library.graph, same, text)
-        if own:
-            found = [(w, "own" if w == line.wording else how) for w, how in use([line.wording], listed)]
-            if self.projects(line, found) >= FEW:
-                return Found("found", found, "", not open_), open_
-            starts = self._judged(line, others, same, open_) if others else []
-            if starts is None or mine is None:
-                return Found("found", found, "", False), open_
-            found = [(w, "own" if w == line.wording else how)
-                     for w, how in use([line.wording, *starts], [line.wording, *others])]
-            return Found("found", found, "", True), []
-        starts = self._judged(line, listed, same, open_)
-        if starts is None or mine is None:
+        picked = self._judged(line, others, same, open_) if others else []
+        if open_ and not own:
             return Found("unread", [], "", False), open_
-        found = use(starts, listed)
-        return Found("found" if found else "none", found, "", True), []
+        first = [line.wording] if own else []                # counts at once; the Judge's picks when all has been read
+        found = references(line.text, line.unit, first if open_ else first + picked, first + others, self.library.graph, same,
+                           self.library.text)
+        found = [(w, "own" if w == line.wording else how) for w, how in found]
+        return Found("found" if found else "none", found, "", not open_), open_
 
     # ---- what the program calls ------------------------------------------------------------------------------------
     def opening(self, answers):

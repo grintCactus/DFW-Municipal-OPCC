@@ -1,15 +1,15 @@
 {"method": "Public city lettings, each line priced from earlier lettings only; the number of bidders is the real one.",
- "source": {"score_md5": "7b1f0e53b02c64be60e316a4cfa785b1"},
- "projects": {"lettings": 230, "first": "2024-01-26", "last": "2026-11-06", "lines": 8443, "p50_median_error": 0.1717, "p70_under": 0.2478, "p80_under": 0.1304, "median_overshoot": 0.3774, "under_curve": [
-  [0.8, 0.7522], [0.85, 0.6957], [0.9, 0.6391], [0.95, 0.5391], [1.0, 0.4522],
-  [1.05, 0.3435], [1.1, 0.2696], [1.15, 0.2348], [1.2, 0.1957], [1.25, 0.1435],
-  [1.3, 0.1217], [1.35, 0.113], [1.4, 0.0783], [1.45, 0.0522], [1.5, 0.0304],
-  [1.55, 0.0261], [1.6, 0.0217], [1.65, 0.0217], [1.7, 0.0217], [1.75, 0.0217],
-  [1.8, 0.0217], [1.85, 0.0217], [1.9, 0.0217], [1.95, 0.0174], [2.0, 0.013]]},
+ "source": {"score_md5": "d6e384270235e7572ea473d1315db996"},
+ "projects": {"lettings": 232, "first": "2024-01-26", "last": "2026-11-06", "lines": 8920, "p50_median_error": 0.1777, "p70_under": 0.2845, "p80_under": 0.1336, "median_overshoot": 0.3627, "under_curve": [
+  [0.8, 0.7629], [0.85, 0.7069], [0.9, 0.6595], [0.95, 0.5733], [1.0, 0.4612],
+  [1.05, 0.3621], [1.1, 0.2974], [1.15, 0.25], [1.2, 0.2241], [1.25, 0.1767],
+  [1.3, 0.1336], [1.35, 0.1164], [1.4, 0.0948], [1.45, 0.0733], [1.5, 0.069],
+  [1.55, 0.0603], [1.6, 0.0474], [1.65, 0.0431], [1.7, 0.0345], [1.75, 0.0345],
+  [1.8, 0.0302], [1.85, 0.0259], [1.9, 0.0259], [1.95, 0.0259], [2.0, 0.0172]]},
  "lines": [
-  {"from": 1, "to": 1, "lines": 751, "lettings": 185, "half_within": 0.4146, "within_20": 0.2636, "ratio": 1.0313},
-  {"from": 2, "to": 2, "lines": 498, "lettings": 153, "half_within": 0.331, "within_20": 0.3434, "ratio": 1.0299},
-  {"from": 3, "to": 4, "lines": 770, "lettings": 172, "half_within": 0.3181, "within_20": 0.3286, "ratio": 1.0387},
-  {"from": 5, "to": 9, "lines": 1660, "lettings": 215, "half_within": 0.2528, "within_20": 0.4066, "ratio": 1.0212},
-  {"from": 10, "to": 19, "lines": 1696, "lettings": 220, "half_within": 0.2219, "within_20": 0.4664, "ratio": 0.995},
-  {"from": 20, "to": null, "lines": 3068, "lettings": 227, "half_within": 0.2187, "within_20": 0.4596, "ratio": 1.0178}]}
+  {"from": 1, "to": 1, "lines": 391, "lettings": 131, "half_within": 0.5191, "within_20": 0.2072, "ratio": 1.0455},
+  {"from": 2, "to": 2, "lines": 353, "lettings": 130, "half_within": 0.4157, "within_20": 0.2606, "ratio": 1.0042},
+  {"from": 3, "to": 4, "lines": 647, "lettings": 171, "half_within": 0.3563, "within_20": 0.3029, "ratio": 1.0381},
+  {"from": 5, "to": 9, "lines": 1273, "lettings": 201, "half_within": 0.298, "within_20": 0.3598, "ratio": 1.0295},
+  {"from": 10, "to": 19, "lines": 1832, "lettings": 220, "half_within": 0.2673, "within_20": 0.3974, "ratio": 1.0355},
+  {"from": 20, "to": null, "lines": 4424, "lettings": 229, "half_within": 0.221, "within_20": 0.4629, "ratio": 1.0085}]}

@@ -66,11 +66,11 @@ each new wording is read once: what kind of work it is, its attributes, what it 
 
 ## How close it comes
 
-232 public city projects bid from January 2024 to November 2026 were priced again, each one only from bids made before it and with its real number of bidders. Compared are the 8,920 unit-priced lines that have an earlier bid of the same item. `tests/back_test.py` prints these figures again from the data (below).
+232 public city projects bid from January 2024 to November 2026 were priced again, each one only from bids made before it and with its real number of bidders. Compared are the 8,920 unit-priced lines that have an earlier bid of the same item. `tests/back_test.py` prints these figures again from the data (below). The data file there was made on December 17, 2026, and lacks DeepSeek's answers to 1,416 of the questions: with it alone the first figure comes out as 17%, and 1,811 lines have 5 to 9 earlier projects. With a key, `tests/back_test.py --ask` gets the missing answers first.
 
 | Project totals | |
 |---|---|
-| Half of the P50 figures were within | 17% of the low bid |
+| Half of the P50 figures were within | 18% of the low bid |
 | The low bid was above P70 on | 28% of the projects (aim: 30%) |
 | The low bid was above P80 on | 13% of the projects (limit: 20%) |
 
@@ -79,12 +79,13 @@ each new wording is read once: what kind of work it is, its attributes, what it 
 | 1 | 391 | 52% of the middle bidder's price |
 | 2 | 353 | 42% |
 | 3 to 4 | 647 | 36% |
-| 5 to 9 | 1,829 | 27% |
-| 10 or more | 5,700 | 23% |
+| 5 to 9 | 1,273 | 30% |
+| 10 to 19 | 1,832 | 27% |
+| 20 or more | 4,424 | 22% |
 
 - Another 797 unit-priced lines of these projects had no earlier bid of the same item and got no price.
 - About one reference in six is wrong, most often because the item has a part more or less than the line. All references are listed: look at them where a price matters.
-- The figure beside each line on the page is still the one of the language model in use until December 16, 2026: 41%, 33%, 32%, 25% and 22%. DeepSeek finds more references, so fewer lines stand on one or two projects, and those that do are the harder ones.
+- The page shows these figures beside each line. Every earlier project with the same item that is found is used, however many there are.
 - The competition discount and the margins to P70 and P80 are today's numbers of the program, worked out on bids up to November 2026, these projects among them. Worked out anew for each bid date they come out nearly the same: a line 1.482 times off instead of 1.483, the low bid above P80 on 13.4% of the projects instead of 12.9%.
 - City data is thin. Many items have few earlier bids, and scanned tabulations lose lines.
 
@@ -109,7 +110,7 @@ security add-generic-password -a deepseek -s deepseek-api-key -w      # on a Mac
 read -rs DEEPSEEK_API_KEY && export DEEPSEEK_API_KEY                   # anywhere, for this window: paste the key, it is not shown
 ```
 
-Without a key the page gives no price for a line that DeepSeek has to compare. The page keeps DeepSeek's answers only while it stays open: opened again, it asks again. The tests and the back-test need no key.
+Without a key the page gives a price only for a line that a city has bid before in the same words. The page keeps DeepSeek's answers only while it stays open: opened again, it asks again. The tests and the back-test need no key.
 
 - Reading PDF takeoffs needs `pdftotext` (poppler), scanned ones Tesseract too (macOS: `brew install poppler tesseract`; Debian/Ubuntu: `apt-get install poppler-utils tesseract-ocr`).
 - The page has its own user manual. To put it on a server, see [`deploy/README.md`](deploy/README.md).

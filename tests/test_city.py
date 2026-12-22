@@ -130,7 +130,9 @@ class Matching(City):
         by = {x["row_id"]: x for x in first["lines"]}
         self.assertEqual(by["r7"]["same_item"], {"state": "unread", "projects": 0, "complete": False})
         self.assertIsNone(by["r7"]["needs_price"])                     # not the person's yet: it is still being read
-        self.assertEqual(by["r5"]["same_item"]["state"], "found")       # a wording that cities have bid needs no model
+        same = by["r5"]["same_item"]                                   # many projects have bid it in the same words
+        self.assertEqual((same["state"], same["complete"]), ("found", False))       # they count at once; it is read all the same
+        self.assertGreater(same["projects"], 5)
         go.set()
         last = read()
         self.assertEqual((last["state"], last["ready"]), ("ready", len(CREEK)))
@@ -626,7 +628,7 @@ class Accuracy(unittest.TestCase):
 
     def test_the_builder_reproduces_the_file(self):
         import build_city_accuracy as b
-        score = os.path.join(ROOT, "data", "llm_labels", "fwdtest", "program", "score_own_slope.json")
+        score = os.path.join(ROOT, "data", "llm_labels", "fwdtest", "program", "score_every_line.json")
         if not os.path.exists(score):
             self.skipTest("no scored back-test in this checkout")
         with open(score, encoding="utf-8") as f:

@@ -106,18 +106,24 @@ class Matching(unittest.TestCase):
         self.assertEqual(read(matching(model), NEW), ("none", {}))
         self.assertEqual(model.asked, ["attributes", "judge"])
 
-    def test_a_wording_bid_before_is_its_own_reference(self):
+    def test_a_wording_bid_before_is_its_own_reference_and_the_judge_reads_the_others(self):
+        many = [("P%d" % i, LINE, 50.0, "2024-06-0%d" % i) for i in range(1, 10)]
+        for rows in (ROWS, ROWS + many):                     # in how many projects it was bid before makes no difference
+            model = Judge({PIPE: "S"})
+            m = matching(model, rows)
+            before = m.find(m.line(LINE, "LF", TODAY, LINE))
+            self.assertEqual((before.state, dict(before.wordings), before.complete), ("found", {LINE: "own", MAIN: "linked"}, False))
+            self.assertEqual(read(m, LINE), ("found", {LINE: "own", MAIN: "linked", PIPE: "start", BARE: "linked"}))
+            self.assertEqual(model.asked, ["judge"])         # once
+            self.assertNotIn(LINE, model.lists[0][1])
+
+    def test_the_judge_reads_40_others_beside_the_lines_own_wording(self):
+        others = [("Q%d" % i, "%s type %d" % (LINE, i), 50.0, "2024-01-01") for i in range(50)]
         model = Judge()
-        m = matching(model)
-        before = m.find(m.line(LINE, "LF", TODAY, LINE))
-        self.assertEqual((before.state, dict(before.wordings), before.complete), ("found", {LINE: "own", MAIN: "linked"}, False))
-        self.assertEqual(read(m, LINE), ("found", {LINE: "own", MAIN: "linked"}))
-        self.assertEqual(model.asked, ["judge"])             # fewer than five projects: the Judge reads the others, once
+        m = matching(model, ROWS + others)
+        read(m, LINE)
+        self.assertEqual(len(model.lists[0][1]), 40)
         self.assertNotIn(LINE, model.lists[0][1])
-        many = ROWS + [("P%d" % i, LINE, 50.0, "2024-06-0%d" % i) for i in range(1, 5)]
-        model = Judge()
-        self.assertEqual(read(matching(model, many), LINE)[0], "found")
-        self.assertEqual(model.asked, [])                    # five are enough
 
     def test_only_lettings_before_the_bid_date_and_of_the_unit(self):
         self.assertEqual(read(matching(Judge({LINE: "S", PIPE: "S"})), NEW, date="2023-01-01"), ("found", {PIPE: "start"}))

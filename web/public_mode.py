@@ -11,9 +11,9 @@ Turned off in public mode
     (web/.local/worksheets) live in the visitor's browser instead
     (localStorage);
   * DeepSeek, unless the page has an access code: every question costs the
-    owner money. Without one, a line whose wording was never compared with
-    earlier bids before needs the visitor's price. With one, the description
-    and unit of a line go to DeepSeek as they do from the local page, and
+    owner money. Without one, a line that no city has bid before in the same
+    words needs the visitor's price. With one, the description and unit of
+    every line go to DeepSeek as they do from the local page, and
     the answers are kept for that opening of the page, in memory only
     (web/city_engine.py);
   * serving local original files (/api/source-file). A letting links to its

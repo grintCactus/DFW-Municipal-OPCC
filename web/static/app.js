@@ -411,8 +411,8 @@ function aboutRows() {
     ['Estimator', 'web/estimate_low_bid.py md5 ' + (est.md5 || '?') + (est.rule ? ' · ' + est.rule : '')],
     ['Source files', Object.entries(est.md5_all || {}).map(([k, v]) => k + ' ' + v).join('; ') || '—'],
     st.city ? ['Matching', !st.city.matching ? 'lines cannot be matched with earlier bids: ' + (st.city.missing || 'loading')
-      : st.city.can_read ? 'DeepSeek compares new lines with earlier bids'
-        : 'no DeepSeek key here: a line that was never compared before needs your price'] : null,
+      : st.city.can_read ? 'DeepSeek compares the lines with earlier bids'
+        : 'no DeepSeek key here: only a line that a city has bid before in the same words gets a price'] : null,
     ['Loaded', isNum(eng.load_s) ? Number(eng.load_s).toFixed(1) + ' s; memory '
       + (eng.rss_mb || '?') + ' MB, peak ' + (eng.peak_rss_mb || '?') + ' MB' : '—'],
     ['Parser', up.parser_available ? 'shared/parse_bidtabs.py ' + (up.parser_version || '')
@@ -1141,10 +1141,10 @@ function classifyOne(l) {
 /* ------------------------------------------- matching with earlier bids */
 
 // A line is priced from the earlier city bids of the same item. DeepSeek
-// compares each wording that it has not read before, which takes some seconds
-// for a schedule. The server asks in the background; the page asks how far it
-// is and Estimate waits for it. Where there is no key for DeepSeek, the open
-// lines are the user's to price.
+// compares every line with the most similar ones, which takes some seconds for
+// a schedule. The server asks in the background; the page asks how far it is
+// and Estimate waits for it. Where there is no key for DeepSeek, a line that no
+// city has bid before in the same words is the user's to price.
 const MATCH_QUIET_MS = 1500, MATCH_POLL_MS = 1000;
 const MATCH_OFF = ['no_model', 'no_library'];     // nothing on this server can read
 let matchTimer = null, matchRound = 0;

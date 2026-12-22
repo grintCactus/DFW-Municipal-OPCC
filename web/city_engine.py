@@ -37,7 +37,8 @@ LISTED = 5                             # references that the page shows before "
 #: why a line has no price, by the matching's state
 NO_PRICE = {"none": "no earlier city bid of the same item", "unread": "not matched with earlier bids yet",
             "lump sum": "a lump sum", "allowance": "an owner-set amount", "found": "no quantity"}
-NO_MODEL = "There is no DeepSeek key here to compare these lines with earlier bids. Enter your price for them."
+NO_MODEL = ("There is no DeepSeek key here to compare the lines with earlier bids. Only a line that a city has bid before in the same words "
+            "gets a price; enter your price for the others.")
 RULE = "Same-Item Matching (shared/same_item_matching): earlier city bids of the same item only"
 RANGE_NOTE = ("Reference range: the middle bids of the earlier projects for the same item (public lettings dated before the bid date), "
               "at this bid's year and quantity.")

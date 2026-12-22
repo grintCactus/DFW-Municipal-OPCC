@@ -288,14 +288,15 @@ class ProductionParity(unittest.TestCase):
     def test_equal_to_the_command_line_on_the_same_lines(self):
         """run_schedule() reads a schedule CSV and loads its own tables."""
         import integration_check as ic
-        # wordings that cities have bid: no model has to read them
         lines = [item("4 in Concrete Sidewalk", "SY", 800, 1),
                  item("Concrete Curb and Gutter", "LF", 1500, 2),
                  item("Trench Safety System", "LF", 1450, 3),
                  item("Testing Allowance", "LS", 1, 4, amount=25000.0)]
         ui = estimate(lines, 5, "2027-01-04")
+        # both with what the made-up model has answered about the lines
         r, printed = ic.production_path(lines, ENG.classify(lines, "2027-01-04"),
-                                        5, "2027-01-04", {"r4": 25000.0})
+                                        5, "2027-01-04", {"r4": 25000.0},
+                                        ENG.tab.same_item.answers)
         self.assertGreater(ui["headline"]["p50"], 25000)
         self.assertEqual([ui["headline"][k] for k in ("p50", "p70", "p80")],
                          [r["expected_low" + k] for k in ("", "_p70", "_p80")])
