@@ -40,10 +40,10 @@ None of the three asks DeepSeek, except for one question at the end of the last,
 The data file holds the tables of the package, DeepSeek's answers about the public lines, and the locked test set in files of their own. It is made from a package that has passed its check:
 
 ```bash
-.venv/bin/python deploy/tools/build_data.py data-2026-12-17 data/llm_labels/deepseek_answers_*/answers.jsonl
+.venv/bin/python deploy/tools/build_data.py data-2026-12-21 data/llm_labels/deepseek_answers_*/answers.jsonl
 ```
 
-This writes `dfw_package_data/dfw-opcc-data-2026-12-17.tar.gz` and `data_bundle.json`, which names the file with its size and SHA-256. Commit `data_bundle.json`: `fetch_data.py` takes no other file. On another computer `fetch_data.py` puts the answers into `data/llm_labels/deepseek_answers_release/`, where the back-test reads them; the page reads none. The answers that the page kept in `web/.local/` until 2026-12-17 never go in, because they may belong to a line that somebody typed; the program refuses that folder. After the owner's word the file goes into a release of the same name in the public repository.
+This writes `dfw_package_data/dfw-opcc-data-2026-12-21.tar.gz` and `data_bundle.json`, which names the file with its size and SHA-256. Commit `data_bundle.json`: `fetch_data.py` takes no other file. On another computer `fetch_data.py` puts the answers into `data/llm_labels/deepseek_answers_release/`, where the back-test reads them; the page reads none. The answers that the page kept in `web/.local/` until 2026-12-17 never go in, because they may belong to a line that somebody typed; the program refuses that folder. After the owner's word the file goes into a release of the same name in the public repository.
 
 ## On the server
 

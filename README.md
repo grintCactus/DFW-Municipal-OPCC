@@ -66,7 +66,7 @@ each new wording is read once: what kind of work it is, its attributes, what it 
 
 ## How close it comes
 
-232 public city projects bid from January 2024 to November 2026 were priced again, each one only from bids made before it and with its real number of bidders. Compared are the 8,920 unit-priced lines that have an earlier bid of the same item. `tests/back_test.py` prints these figures again from the data (below). The data file there was made on December 17, 2026, and lacks DeepSeek's answers to 1,416 of the questions: with it alone the first figure comes out as 17%, and 1,811 lines have 5 to 9 earlier projects. With a key, `tests/back_test.py --ask` gets the missing answers first.
+232 public city projects bid from January 2024 to November 2026 were priced again, each one only from bids made before it and with its real number of bidders. Compared are the 8,920 unit-priced lines that have an earlier bid of the same item. `tests/back_test.py` prints these figures again from the data (below).
 
 | Project totals | |
 |---|---|
